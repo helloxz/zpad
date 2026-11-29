@@ -46,6 +46,8 @@
   "openFolder": "Open Folder",
   "openFolderEllipsis": "Open Folder…",
   "openFolderTitle": "Open Folder",
+  "openWorkspace": "Open New Workspace",
+  "openWorkspaceTitle": "Open Workspace",
   "save": "Save",
   "saveAs": "Save As…",
   "saveFileTitle": "Save File",

@@ -256,6 +256,26 @@ func (msgs Messages) OpenFolderTitle() string {
 	return Catalog.Format(msgs.locale, "openFolderTitle", nil)
 }
 
+// OpenWorkspace says "Open New Workspace"
+// in the language the app shows.
+func OpenWorkspace() string { return In(i18n.Locale()).OpenWorkspace() }
+
+// OpenWorkspace says "Open New Workspace"
+// in the language of msgs.
+func (msgs Messages) OpenWorkspace() string {
+	return Catalog.Format(msgs.locale, "openWorkspace", nil)
+}
+
+// OpenWorkspaceTitle says "Open Workspace"
+// in the language the app shows.
+func OpenWorkspaceTitle() string { return In(i18n.Locale()).OpenWorkspaceTitle() }
+
+// OpenWorkspaceTitle says "Open Workspace"
+// in the language of msgs.
+func (msgs Messages) OpenWorkspaceTitle() string {
+	return Catalog.Format(msgs.locale, "openWorkspaceTitle", nil)
+}
+
 // Save says "Save"
 // in the language the app shows.
 func Save() string { return In(i18n.Locale()).Save() }

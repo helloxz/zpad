@@ -394,7 +394,7 @@ func TestSidebarMenuByTab(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	want := []string{locales.Refresh(), locales.ShowHidden(), "-", locales.CloseWorkspace(), locales.CloseSidebar()}
+	want := []string{locales.Refresh(), locales.ShowHidden(), "-", locales.OpenWorkspace(), locales.CloseWorkspace(), locales.CloseSidebar()}
 	if menu := tt.Menu(); !slices.Equal(menu, want) {
 		t.Fatalf("workspace menu %q, want %q", menu, want)
 	}

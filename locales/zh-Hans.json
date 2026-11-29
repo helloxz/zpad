@@ -22,6 +22,8 @@
   "openFolder": "打开文件夹",
   "openFolderEllipsis": "打开文件夹…",
   "openFolderTitle": "打开文件夹",
+  "openWorkspace": "打开新的工作区",
+  "openWorkspaceTitle": "打开工作区",
   "save": "保存",
   "saveAs": "另存为…",
   "saveFileTitle": "保存文件",

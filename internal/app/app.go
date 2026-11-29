@@ -1133,6 +1133,7 @@ func (a *App) setWorkspace(root string) {
 	a.Settings.SidebarOpen = true
 	a.saveSettings()
 	a.saveSession()
+	a.updateTitle()
 	a.update()
 }
 
@@ -1149,6 +1150,7 @@ func (a *App) closeWorkspace() {
 		a.sidebarTab = sidebarFiles
 	}
 	a.saveSession()
+	a.updateTitle()
 	a.update()
 }
 

@@ -72,10 +72,21 @@ func (a *App) OpenFileDialog() {
 
 // OpenFolderDialog asks for a workspace directory.
 func (a *App) OpenFolderDialog() {
+	a.openFolderDialog(locales.OpenFolderTitle())
+}
+
+// OpenWorkspaceDialog asks for the folder that takes the current
+// workspace's place.
+func (a *App) OpenWorkspaceDialog() {
+	a.openFolderDialog(locales.OpenWorkspaceTitle())
+}
+
+// openFolderDialog asks for a directory and opens it as the workspace.
+func (a *App) openFolderDialog(title string) {
 	go func() {
 		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
 			Parent:    a.win,
-			Title:     locales.OpenFolderTitle(),
+			Title:     title,
 			Directory: true,
 		})
 		if err != nil {

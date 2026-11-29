@@ -294,6 +294,9 @@ func (a *App) sidebarMenuButton(c *ui.Context, t *ui.Theme) {
 			// The workspace has a close of its own: without it the only
 			// way back is another folder or closing the whole sidebar.
 			if a.sidebarTab == sidebarWorkspace && a.root != "" {
+				if m.Item(locales.OpenWorkspace()).Chosen() {
+					a.OpenWorkspaceDialog()
+				}
 				if m.Item(locales.CloseWorkspace()).Chosen() {
 					a.closeWorkspace()
 				}
