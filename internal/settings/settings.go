@@ -12,6 +12,30 @@ import (
 
 const fileName = "settings.json"
 
+// The sidebar's width at first launch and the range its divider may be
+// dragged to, in DIPs. The maximum leaves the editor 440 DIPs in an 800 DIP
+// window.
+const (
+	DefaultSidebarWidth float32 = 240
+	MinSidebarWidth     float32 = 180
+	MaxSidebarWidth     float32 = 360
+)
+
+// ClampSidebarWidth keeps w within the sidebar's range. A missing or
+// nonsensical width takes the default.
+func ClampSidebarWidth(w float32) float32 {
+	if w <= 0 {
+		return DefaultSidebarWidth
+	}
+	if w < MinSidebarWidth {
+		return MinSidebarWidth
+	}
+	if w > MaxSidebarWidth {
+		return MaxSidebarWidth
+	}
+	return w
+}
+
 // Settings is everything ZPad remembers between launches.
 //
 // Fields are exported so the view can read them directly and tests can
@@ -86,7 +110,7 @@ func Default() Settings {
 		LargeFileMB:     20,
 
 		SidebarOpen:    false,
-		SidebarWidth:   240,
+		SidebarWidth:   DefaultSidebarWidth,
 		ShowHidden:     false,
 		RestoreSession: true,
 		ConfirmClose:   true,
@@ -186,7 +210,5 @@ func (s *Settings) normalize() {
 	default:
 		s.LargeFileMB = 20
 	}
-	if s.SidebarWidth < 160 || s.SidebarWidth > 480 {
-		s.SidebarWidth = 240
-	}
+	s.SidebarWidth = ClampSidebarWidth(s.SidebarWidth)
 }

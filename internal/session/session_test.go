@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+
+	"github.com/helloxz/zpad/internal/settings"
 )
 
 func TestLoadMissingUsesDefaults(t *testing.T) {
@@ -61,6 +63,34 @@ func TestLoadLegacySessionIsHorizontal(t *testing.T) {
 	}
 	if got.SplitHeight != 500 {
 		t.Fatalf("split height %v, want the default 500", got.SplitHeight)
+	}
+}
+
+func TestSidebarWidthClampsToItsRange(t *testing.T) {
+	dir := t.TempDir()
+	in := Default()
+	in.SidebarWidth = 100
+	if err := Save(dir, in); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.SidebarWidth != settings.MinSidebarWidth {
+		t.Fatalf("sidebar width %v, want %v", got.SidebarWidth, settings.MinSidebarWidth)
+	}
+
+	in.SidebarWidth = 500
+	if err := Save(dir, in); err != nil {
+		t.Fatal(err)
+	}
+	got, err = Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.SidebarWidth != settings.MaxSidebarWidth {
+		t.Fatalf("sidebar width %v, want %v", got.SidebarWidth, settings.MaxSidebarWidth)
 	}
 }
 

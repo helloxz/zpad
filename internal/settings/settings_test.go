@@ -136,7 +136,7 @@ func TestNormalizeClampsOutOfRangeValues(t *testing.T) {
 	bad.DefaultEncoding = "latin-1"
 	bad.DefaultEOL = "\r\r"
 	bad.LargeFileMB = 999
-	bad.SidebarWidth = 10
+	bad.SidebarWidth = 0
 
 	if err := Save(dir, bad); err != nil {
 		t.Fatal(err)
@@ -148,6 +148,22 @@ func TestNormalizeClampsOutOfRangeValues(t *testing.T) {
 	want := Default()
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}
+
+func TestSidebarWidthClampsToItsRange(t *testing.T) {
+	for _, tc := range []struct{ in, want float32 }{
+		{0, DefaultSidebarWidth},
+		{-10, DefaultSidebarWidth},
+		{100, MinSidebarWidth},
+		{MinSidebarWidth, MinSidebarWidth},
+		{300, 300},
+		{MaxSidebarWidth, MaxSidebarWidth},
+		{500, MaxSidebarWidth},
+	} {
+		if got := ClampSidebarWidth(tc.in); got != tc.want {
+			t.Errorf("ClampSidebarWidth(%v) = %v, want %v", tc.in, got, tc.want)
+		}
 	}
 }
 

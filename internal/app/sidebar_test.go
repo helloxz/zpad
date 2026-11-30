@@ -76,6 +76,82 @@ func TestSidebarTabs(t *testing.T) {
 	}
 }
 
+func TestSidebarTabsCollapseToIconsWhenNarrow(t *testing.T) {
+	a := New(settings.Default(), t.TempDir())
+	a.Settings.SidebarOpen = true
+	a.addDocument(docAt("/tmp/a.txt", "a"))
+
+	tt := ui.NewTester(a.View, 900, 600)
+	tt.Frame()
+	textTab, ok := tt.Find(locales.OpenFiles())
+	if !ok {
+		t.Fatalf("no open files tab; texts %q", tt.Texts())
+	}
+	if textTab.W < 50 {
+		t.Fatalf("tab is %v wide at the default width, want its text label", textTab.W)
+	}
+
+	a.Settings.SidebarWidth = settings.MinSidebarWidth
+	tt.Frame()
+	iconTab, ok := tt.Find(locales.OpenFiles())
+	if !ok {
+		t.Fatalf("no open files tab when narrow; texts %q", tt.Texts())
+	}
+	if iconTab.W > 40 {
+		t.Fatalf("tab is %v wide when narrow, want its icon", iconTab.W)
+	}
+
+	for _, label := range []string{locales.OpenFiles(), locales.Workspace(), locales.Home()} {
+		if err := tt.Click(label); err != nil {
+			t.Fatalf("click %q when narrow: %v", label, err)
+		}
+		tt.Frame()
+	}
+	if a.sidebarTab != sidebarHome {
+		t.Fatalf("sidebar tab %d after the icons, want home", a.sidebarTab)
+	}
+	if err := tt.Click(locales.SidebarMenu()); err != nil {
+		t.Fatalf("click the sidebar menu when narrow: %v", err)
+	}
+	tt.Frame()
+	if len(tt.Menu()) == 0 {
+		t.Fatal("the sidebar menu did not open when narrow")
+	}
+	tt.CloseMenu()
+}
+
+func TestSidebarWidthDragStopsAtItsLimits(t *testing.T) {
+	ttFor := func(t *testing.T) (*App, *ui.Tester) {
+		t.Helper()
+		a := New(settings.Default(), t.TempDir())
+		a.Settings.SidebarOpen = true
+		tt := ui.NewTester(a.View, 900, 600)
+		tt.Frame()
+		return a, tt
+	}
+
+	a, tt := ttFor(t)
+	y := float32(toolbarHeight) + 100
+	x := a.Settings.SidebarWidth
+	tt.Press(x, y)
+	tt.Move(20, y)
+	tt.Release(20, y)
+	tt.Frame()
+	if a.Settings.SidebarWidth != settings.MinSidebarWidth {
+		t.Fatalf("sidebar width %v after dragging left, want %v", a.Settings.SidebarWidth, settings.MinSidebarWidth)
+	}
+
+	a, tt = ttFor(t)
+	x = a.Settings.SidebarWidth
+	tt.Press(x, y)
+	tt.Move(880, y)
+	tt.Release(880, y)
+	tt.Frame()
+	if a.Settings.SidebarWidth != settings.MaxSidebarWidth {
+		t.Fatalf("sidebar width %v after dragging right, want %v", a.Settings.SidebarWidth, settings.MaxSidebarWidth)
+	}
+}
+
 func TestSidebarEmptyOpenFiles(t *testing.T) {
 	a := New(settings.Default(), t.TempDir())
 	a.Settings.SidebarOpen = true

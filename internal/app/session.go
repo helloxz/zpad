@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/helloxz/zpad/internal/files"
 	"github.com/helloxz/zpad/internal/session"
+	"github.com/helloxz/zpad/internal/settings"
 	"github.com/helloxz/zpad/locales"
 )
 
@@ -78,8 +79,8 @@ func (a *App) restoreSession(st session.State) {
 			a.treeGeneration++
 		}
 	}
-	if st.SidebarWidth >= 160 {
-		a.Settings.SidebarWidth = st.SidebarWidth
+	if st.SidebarWidth > 0 {
+		a.Settings.SidebarWidth = settings.ClampSidebarWidth(st.SidebarWidth)
 	}
 	a.Settings.SidebarOpen = st.SidebarOpen
 	a.split = st.Split

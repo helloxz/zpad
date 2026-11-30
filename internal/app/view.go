@@ -13,6 +13,7 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/helloxz/zpad/internal/encoding"
 	"github.com/helloxz/zpad/internal/files"
+	"github.com/helloxz/zpad/internal/settings"
 	"github.com/helloxz/zpad/internal/theme"
 	"github.com/helloxz/zpad/internal/vim"
 	"github.com/helloxz/zpad/locales"
@@ -84,13 +85,20 @@ func (a *App) View(c *ui.Context) {
 		}
 		a.toolbar(c, t)
 		if a.Settings.SidebarOpen {
+			before := settings.ClampSidebarWidth(a.Settings.SidebarWidth)
+			a.Settings.SidebarWidth = before
 			sp := ui.Split(c, &a.Settings.SidebarWidth,
 				func() { a.sidebar(c, t) },
 				func() { a.content(c, t) },
 			)
-			sp.Grow(1).FillWidth()
+			sp.Grow(1).FillWidth().SplitReset(settings.DefaultSidebarWidth)
 			if sp.Changed() {
-				a.saveSettings()
+				a.Settings.SidebarWidth = settings.ClampSidebarWidth(a.Settings.SidebarWidth)
+				// At a limit the divider keeps asking for a size it cannot
+				// show; saving that would rewrite the settings every frame.
+				if a.Settings.SidebarWidth != before {
+					a.saveSettings()
+				}
 			}
 		} else {
 			a.content(c, t)
@@ -221,11 +229,12 @@ func (a *App) iconButton(c *ui.Context, t *ui.Theme, icon *ui.SVG, label string,
 }
 
 func (a *App) sidebar(c *ui.Context, t *ui.Theme) {
+	iconOnly := !a.sidebarTabsFitText(c)
 	ui.Column(c).Fill().Background(theme.Sidebar(t)).Children(func() {
 		ui.Row(c).Height(38).Padding(0, 8).AlignItems(ui.Center).Gap(2).Children(func() {
-			a.sidebarTabButton(c, t, locales.OpenFiles(), sidebarFiles)
-			a.sidebarTabButton(c, t, locales.Workspace(), sidebarWorkspace)
-			a.sidebarTabButton(c, t, locales.Home(), sidebarHome)
+			a.sidebarTabButton(c, t, locales.OpenFiles(), sidebarFiles, iconOnly)
+			a.sidebarTabButton(c, t, locales.Workspace(), sidebarWorkspace, iconOnly)
+			a.sidebarTabButton(c, t, locales.Home(), sidebarHome, iconOnly)
 			ui.Spacer(c)
 			a.sidebarMenuButton(c, t)
 		})
@@ -240,7 +249,44 @@ func (a *App) sidebar(c *ui.Context, t *ui.Theme) {
 	})
 }
 
-func (a *App) sidebarTabButton(c *ui.Context, t *ui.Theme, label string, tab int) {
+// sidebarTabFontSize is the size of the sidebar's tab labels; the sidebar
+// keeps its own, smaller type scale than the editor's.
+const sidebarTabFontSize float32 = 12
+
+// sidebarTabsSlack is how much narrower the tab row may get than its
+// labels would take uncompressed: the row gives up its right padding and
+// shrinks the menu button before a label would be clipped. The margin past
+// that keeps the default 240 DIPs in English on the text tabs, as it is
+// today, on a platform font a little wider than this one's.
+const sidebarTabsSlack float32 = 18
+
+// sidebarTabsFitText reports whether the three text tabs still fit beside
+// the menu button at the sidebar's width. The labels are measured rather
+// than compared with a fixed width, so Chinese and English, and the
+// narrower UI fonts of other platforms, all switch at the width they need.
+func (a *App) sidebarTabsFitText(c *ui.Context) bool {
+	need := float32(16 + 8 + 26) // row padding, gaps, menu
+	for _, label := range []string{locales.OpenFiles(), locales.Workspace(), locales.Home()} {
+		w, _ := c.MeasureText(0, ui.Span{Text: label, Size: sidebarTabFontSize})
+		need += w + 16 // the tab's own padding
+	}
+	return a.Settings.SidebarWidth+sidebarTabsSlack >= need
+}
+
+// sidebarTabIcon is the tab's icon when the sidebar is too narrow for its
+// label.
+func sidebarTabIcon(tab int) *ui.SVG {
+	switch tab {
+	case sidebarWorkspace:
+		return iconFolder
+	case sidebarHome:
+		return iconHome
+	default:
+		return iconFile
+	}
+}
+
+func (a *App) sidebarTabButton(c *ui.Context, t *ui.Theme, label string, tab int, iconOnly bool) {
 	active := a.sidebarTab == tab
 	b := ui.ButtonBase(c.Key(fmt.Sprintf("sidebar-tab-%d", tab))).Height(30).Padding(0, 8).
 		Center().Radius(0).Label(label).Cursor(ui.CursorPointer)
@@ -252,15 +298,30 @@ func (a *App) sidebarTabButton(c *ui.Context, t *ui.Theme, label string, tab int
 		b.Background(t.SurfaceHover)
 	}
 	b.Children(func() {
-		ui.Text(c, label).FontSize(12).TextColor(text)
+		if iconOnly {
+			ui.Icon(c, sidebarTabIcon(tab)).FontSize(15).TextColor(text)
+			return
+		}
+		ui.Text(c, label).FontSize(sidebarTabFontSize).TextColor(text)
 	})
 	if active {
 		b.BorderWidth(0, 0, 2, 0).BorderColor(t.Accent)
 	}
-	if tab == sidebarWorkspace {
+	switch {
+	case iconOnly:
+		// Without the label on screen, the tip names the tab as well as
+		// showing the folder it stands for.
+		tip := label
+		if tab == sidebarWorkspace && a.root != "" {
+			tip += " · " + a.root
+		}
+		if tab == sidebarHome && a.dirRoot != "" {
+			tip += " · " + a.dirRoot
+		}
+		pathTooltipBelow(c, t, b, tip)
+	case tab == sidebarWorkspace:
 		pathTooltipBelow(c, t, b, a.root)
-	}
-	if tab == sidebarHome {
+	case tab == sidebarHome:
 		pathTooltipBelow(c, t, b, a.dirRoot)
 	}
 	if b.Clicked() && !active {
@@ -361,10 +422,10 @@ func (a *App) openFileRow(c *ui.Context, t, tree *ui.Theme, doc *Document, activ
 		} else {
 			ui.Box(c).Size(6, 6).Shrink(0)
 		}
-		ui.Icon(c, iconFile).FontSize(14).TextColor(t.TextMuted)
+		ui.Icon(c, iconFile).FontSize(14).TextColor(t.TextMuted).Shrink(0)
 		// The name has the row to itself; the path tip tells files of
 		// the same name apart.
-		ui.Text(c, doc.Name()).FontSize(12).SingleLine().TruncateMiddle()
+		ui.Text(c, doc.Name()).FontSize(12).SingleLine().MinWidth(0).TruncateMiddle()
 	})
 	pathTooltip(c, t, row, a.documentTooltip(doc))
 	if row.Clicked() {
@@ -519,8 +580,8 @@ func (a *App) treePanel(c *ui.Context, t *ui.Theme, tp treePane) {
 	}
 	root := tp.tree.Root()
 	ui.Row(c).Height(26).Padding(0, 8).AlignItems(ui.Center).Gap(6).Children(func() {
-		ui.Icon(c, iconFolder).FontSize(13).TextColor(t.TextMuted)
-		ui.Text(c, tp.tree.Name()).FontSize(12).Bold().SingleLine()
+		ui.Icon(c, iconFolder).FontSize(13).TextColor(t.TextMuted).Shrink(0)
+		ui.Text(c, tp.tree.Name()).FontSize(12).Bold().SingleLine().MinWidth(0).TruncateMiddle()
 	})
 	tree := ui.Themed(c, theme.FileTree(t)).Grow(1).Background(ui.Transparent)
 	// The rows have menus of their own, so this one opens on the space
@@ -568,13 +629,13 @@ func (a *App) treeRow(c *ui.Context, t *ui.Theme, tp treePane, path string) {
 				}
 			}
 		})
-		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+		ui.Row(c).Gap(6).AlignItems(ui.Center).Shrink(1).MinWidth(0).Children(func() {
 			if isDir {
-				ui.Icon(c, iconFolder).FontSize(14).TextColor(t.TextMuted)
+				ui.Icon(c, iconFolder).FontSize(14).TextColor(t.TextMuted).Shrink(0)
 			} else {
-				ui.Icon(c, iconFile).FontSize(14).TextColor(t.TextMuted)
+				ui.Icon(c, iconFile).FontSize(14).TextColor(t.TextMuted).Shrink(0)
 			}
-			ui.Text(c, filepath.Base(path)).FontSize(12).SingleLine()
+			ui.Text(c, filepath.Base(path)).FontSize(12).SingleLine().MinWidth(0).TruncateMiddle()
 		})
 	})
 	if !isDir {

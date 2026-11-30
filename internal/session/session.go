@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/helloxz/zpad/internal/atomicfile"
+	"github.com/helloxz/zpad/internal/settings"
 )
 
 const fileName = "session.json"
@@ -53,7 +54,7 @@ func Default() State {
 	return State{
 		SplitWidth:   600,
 		SplitHeight:  500,
-		SidebarWidth: 240,
+		SidebarWidth: settings.DefaultSidebarWidth,
 	}
 }
 
@@ -101,9 +102,7 @@ func (s *State) normalize() {
 	if s.SplitHeight < 120 {
 		s.SplitHeight = 500
 	}
-	if s.SidebarWidth < 120 {
-		s.SidebarWidth = 240
-	}
+	s.SidebarWidth = settings.ClampSidebarWidth(s.SidebarWidth)
 	if s.ActivePane < 0 || s.ActivePane > 1 {
 		s.ActivePane = 0
 	}
