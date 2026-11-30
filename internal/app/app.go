@@ -224,6 +224,10 @@ type App struct {
 	fontSize     float64
 	lineHeight   float64
 	fontFamilies []string
+	// fontWheel and fontPinch collect a gesture's scrolling or pinching
+	// until it adds up to a whole step of the editor's font size.
+	fontWheel float32
+	fontPinch float32
 	// pendingToasts are the toasts the next frame shows, in order.
 	pendingToasts []ui.Toast
 

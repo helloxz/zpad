@@ -375,12 +375,16 @@ func (a *App) handleEditorShortcut(tab *Tab, ev ui.InputEvent) bool {
 
 // editorInput is a tab editor's OnInput: the custom actions come first, so
 // a key the user chose works even where the editor or Vim already binds
-// it, then Vim's modal input when it is on.
+// it, then Cmd/Ctrl and the wheel or a pinch, and Vim's modal input when it
+// is on.
 func (a *App) editorInput(tab *Tab, ev ui.InputEvent) bool {
 	if ev.Kind == ui.InputKeyDown && !ev.Repeat && !tab.preview && a.shortcutsAllowed() {
 		if a.handleEditorShortcut(tab, ev) {
 			return true
 		}
+	}
+	if a.editorFontZoom(tab, ev) {
+		return true
 	}
 	if a.Settings.VimMode && tab.vim != nil {
 		return a.vimInput(tab, ev)
