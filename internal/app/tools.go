@@ -288,6 +288,10 @@ func textToolErrorTitle(err error) string {
 // comparison is added by compareToolMenu for the toolbar alone. Case
 // conversion is not here: the editor's own context menu has a richer Transform
 // submenu, and the app menu keeps Convert Case.
+//
+// The groups keep a fixed order, JSON first: it is the only one that also
+// works on a whole JSON document with nothing selected, so it stays reachable
+// where Base64, MD5 and line numbers are grey. TestThemedMenusOpen pins it.
 func (a *App) toolMenu(m *ui.Menu, tab *Tab) {
 	editable := tab != nil && !tab.doc.ReadOnly && !tab.preview
 	selected := 0
@@ -305,6 +309,15 @@ func (a *App) toolMenu(m *ui.Menu, tab *Tab) {
 		wholeSize = tab.doc.Buffer.Len()
 	}
 	jsonReady := hasText && !tooLarge || wholeJSON && wholeSize > 0 && wholeSize <= maxWholeJSONBytes
+
+	m.Submenu(locales.JsonGroup(), func(mm *ui.Menu) {
+		if a.MenuShortcut(mm.Item(locales.JsonFormat()).Disabled(!jsonReady), shortcutFormatJSON).Chosen() {
+			a.runTextTool(tab, toolJSONFormat)
+		}
+		if mm.Item(locales.JsonMinify()).Disabled(!jsonReady).Chosen() {
+			a.runTextTool(tab, toolJSONMinify)
+		}
+	}).Disabled(!editable)
 
 	m.Submenu(locales.Base64Group(), func(mm *ui.Menu) {
 		if mm.Item(locales.Base64Encode()).Disabled(!hasText || tooLarge).Chosen() {
@@ -327,15 +340,6 @@ func (a *App) toolMenu(m *ui.Menu, tab *Tab) {
 		}
 		if mm.Item(locales.Md5Upper16()).Disabled(!hasText || tooLarge).Chosen() {
 			a.runTextTool(tab, toolMD5Upper16)
-		}
-	}).Disabled(!editable)
-
-	m.Submenu(locales.JsonGroup(), func(mm *ui.Menu) {
-		if a.MenuShortcut(mm.Item(locales.JsonFormat()).Disabled(!jsonReady), shortcutFormatJSON).Chosen() {
-			a.runTextTool(tab, toolJSONFormat)
-		}
-		if mm.Item(locales.JsonMinify()).Disabled(!jsonReady).Chosen() {
-			a.runTextTool(tab, toolJSONMinify)
 		}
 	}).Disabled(!editable)
 

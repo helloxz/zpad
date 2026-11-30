@@ -19,7 +19,7 @@ ZPad 是一个基于 [MyGo](https://mygo.run/) 原生 UI 的轻量级文本 / �
 | [07-website.md](./07-website.md) | 官网：Hugo、双语、发布数据、Cloudflare Pages |
 | [08-themes.md](./08-themes.md) | 命名主题：注册表、种子色与选择界面 |
 | [09-unsaved-recovery.md](./09-unsaved-recovery.md) | 保留未保存内容：草稿目录、写入节奏、恢复与生命周期 |
-| [10-text-tools.md](./10-text-tools.md) | 文本工具：Base64、MD5、JSON、行号与「工具」菜单 |
+| [10-text-tools.md](./10-text-tools.md) | 文本工具：JSON、Base64、MD5、行号与「工具」菜单 |
 | [11-vim-mode.md](./11-vim-mode.md) | Vim 模式：模式、移动、操作符、文本对象、搜索与命令行 |
 | [12-snippets.md](./12-snippets.md) | 代码片段：分组、插入、管理、存储与上限 |
 | [13-text-compare.md](./13-text-compare.md) | 文本对比：入口、A/B 选择、快照、上限与 MyGo DiffView |
@@ -117,6 +117,7 @@ ZPad 是一个基于 [MyGo](https://mygo.run/) 原生 UI 的轻量级文本 / �
 | 2026-11-29 | 编辑器字号快捷键：`⌘=` / `⌘⇧=` / `⌘-`（Windows / Linux 为 `Ctrl`）逐级增减 1，`⌘0` / `Ctrl+0` 恢复默认字号；范围仍为 10–28，按住不连续跳级。只改变编辑器正文与 Markdown 预览 / 文本对比，工具栏、侧栏、状态栏字号保持不变。未发布。 |
 | 2026-11-30 | 自定义快捷键：设置最末尾新增「快捷键」卡片，可改 Markdown 预览、删除当前行、格式化 JSON、代码片段、自动换行、切换侧栏、切换分屏、搜索已打开文件 8 个动作。支持按键录制、清除、单项 / 全部恢复默认；必须带 `⌘` / `Ctrl` / `Alt` 或功能键，单 `Shift`、裸键和固定菜单 / 系统键会被拒绝，与编辑器默认键冲突会提示但允许覆盖。删除行改键后旧默认键被拿走；`formatJSON` 默认无键；Vim 三种模式下自定义键都优先，裸键仍归 Vim。在浏览器中打开保留固定 `⌘⇧B` / `Ctrl+Shift+B`，不提供改键。详见 [14-keyboard-shortcuts.md](./14-keyboard-shortcuts.md)。未发布。 |
 | 2026-11-30 | 编辑器字号滚轮：编辑区内 `⌘/Ctrl + 滚轮` 缩放字号；鼠标滚轮一档一步，触控板滚动累计约 60 DIP 一步，方向反转立即重新计数，事件被吞掉不会同时滚动。复用现有 10–28 范围、持久化与预览联动；只在编辑器正文生效，不改变工具栏、侧栏、状态栏字号。未发布。 |
+| 2026-11-30 | 「工具」菜单顺序：四组固定为 JSON、Base64、MD5、行号，编辑器右键与工具栏扳手共用同一顺序。JSON 放最前，因为它是唯一没有选中、只凭文档语言也能作用于整篇的工具。`TestThemedMenusOpen` 改为断言完整排列（`文本对比`、分隔线、四组），顺序与「不重复放大小写转换」都由这条守住。详见 [10-text-tools.md](./10-text-tools.md)。未发布。 |
 
 ## 环境
 

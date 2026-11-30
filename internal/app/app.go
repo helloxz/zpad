@@ -219,6 +219,15 @@ type App struct {
 	shortcutErr       string
 	shortcutWarn      string
 	shortcutWarnID    shortcutAction
+
+	// The shortcuts resolved from the settings, rebuilt when they change:
+	// by action for lookups, all of them for the editor's key dispatch,
+	// and the app-level ones for the window's per-frame check. The hot
+	// paths compare these, so no shortcut string is parsed per key or per
+	// frame.
+	shortcutIndex      map[shortcutAction]activeShortcut
+	activeShortcuts    []activeShortcut
+	activeAppShortcuts []activeShortcut
 	// appIconPNG is the icon the About dialog decodes, embedded by main.
 	appIconPNG   []byte
 	fontSize     float64
@@ -353,6 +362,7 @@ func New(s settings.Settings, settingsDir string) *App {
 		checkUpdates:  updater.CheckForUpdates,
 	}
 	a.normalizeShortcuts()
+	a.rebuildShortcutIndex()
 	a.setHomeRoot(homeRoot())
 	return a
 }

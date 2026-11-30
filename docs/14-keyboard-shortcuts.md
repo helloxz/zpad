@@ -78,7 +78,7 @@ Vim 模式：所有自定义键（应用动作和删除行）在普通、插入�
 
 - `internal/shortcuts`：新包。解析 / 格式化 / 显示 / 校验 / `ui.InputEvent` 转组合，纯逻辑 + 表驱动测试。
 - `internal/settings/settings.go`：`Shortcuts map[string]string`。
-- `internal/app/shortcut.go`：动作注册表、默认键、应用 / 编辑器分发、编辑器绑定、菜单 / 无障碍提示辅助。
+- `internal/app/shortcut.go`：动作注册表、默认键、应用 / 编辑器分发、编辑器绑定、菜单 / 无障碍提示辅助。设置变更时重建 active shortcut 索引；按键和每帧只比较已解析的 `mods` / `key`，不解析字符串。
 - `internal/app/shortcuts_ui.go`：设置卡片、录制、冲突、清除 / 恢复、info 说明按钮。
 - `internal/app/menu.go`：5 个菜单项改用注册表；录制期间安装空菜单。
 - `internal/app/view.go`：窗口快捷键循环、编辑器 `OnInput`、tooltip、`KeyShortcuts`、右键菜单键位提示，以及固定浏览器快捷键。
@@ -92,6 +92,7 @@ Vim 模式：所有自定义键（应用动作和删除行）在普通、插入�
 
 - `internal/shortcuts`：解析 / 格式化往返、平台显示、非法键、修饰键规则、按键映射、`FromEvent`。
 - `internal/app`：自定义预览键、删除行新旧键、JSON 格式化、录制 / 取消 / 清除、冲突 / 裸键 / 保留键、恢复默认与落盘、菜单 accelerator、设置卡片文案、固定浏览器快捷键。
+- 性能：普通按键走 `handleEditorShortcut` 的 `AllocsPerRun` 为 0，索引在设置变更时重建。
 - Vim：自定义删除行在普通模式生效、`dd` 仍正常、应用快捷键在普通模式生效。
 - 现有 Vim 测试改为检查 `tab.vim`，不再要求 `OnInput == nil`，因为编辑器现在始终有一个分发函数。
 - `go test ./...`、`go vet ./...`、`go build ./...` 通过。

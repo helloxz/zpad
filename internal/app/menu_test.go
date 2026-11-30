@@ -2,6 +2,7 @@ package app
 
 import (
 	"runtime"
+	"slices"
 	"testing"
 
 	"github.com/egoist/mygo"
@@ -21,34 +22,25 @@ func TestThemedMenusOpen(t *testing.T) {
 		t.Fatal(err)
 	}
 	menu := tt.Menu()
-	if len(menu) == 0 {
-		t.Fatal("the tools menu did not open")
+	// The toolbar menu is the window-level comparison, a rule, then the
+	// text tools. The exact list pins their order (JSON first, since it
+	// alone works with nothing selected) and keeps case conversion out,
+	// which the editor's own Transform submenu covers.
+	want := []string{
+		locales.CompareText(), "-",
+		locales.JsonGroup(), locales.Base64Group(), locales.Md5Group(), locales.LineNumberGroup(),
 	}
-	for _, label := range []string{locales.Base64Group(), locales.Md5Group(), locales.JsonGroup()} {
-		found := false
-		for _, item := range menu {
-			if item == label {
-				found = true
-				break
-			}
-		}
-		if !found {
-			t.Fatalf("tools menu %q has no %q group", menu, label)
-		}
+	if !slices.Equal(menu, want) {
+		t.Fatalf("tools menu is %q, want %q", menu, want)
 	}
-	for _, item := range menu {
-		if item == locales.CaseMenu() {
-			t.Fatalf("tools menu still has %q: the editor's Transform covers case", locales.CaseMenu())
-		}
-	}
-	if r, ok := tt.Find(locales.Base64Group()); ok {
+	if r, ok := tt.Find(locales.JsonGroup()); ok {
 		tt.Move(r.X+r.W/2, r.Y+r.H/2)
 		tt.Frame()
 		if got := tt.Cursor(); got != ui.CursorPointer {
 			t.Fatalf("cursor over a menu item %v, want the pointing hand", got)
 		}
 	} else {
-		t.Fatalf("tools menu has no %q item", locales.Base64Group())
+		t.Fatalf("tools menu has no %q item", locales.JsonGroup())
 	}
 	tt.Key(0, ui.KeyEscape)
 

@@ -447,3 +447,39 @@ func TestVimFixedBrowserShortcutWorks(t *testing.T) {
 		t.Fatalf("the fixed browser shortcut opened %q in Vim mode", calls)
 	}
 }
+
+func TestShortcutIndexRebuilds(t *testing.T) {
+	a := New(settings.Default(), t.TempDir())
+	if got := len(a.activeShortcuts); got != 7 {
+		t.Fatalf("default active shortcuts = %d, want 7", got)
+	}
+	if got := len(a.activeAppShortcuts); got != 6 {
+		t.Fatalf("default app shortcuts = %d, want 6", got)
+	}
+	if _, ok := a.shortcutIndex[shortcutFormatJSON]; ok {
+		t.Fatal("format JSON has a key by default")
+	}
+
+	a.Settings.Shortcuts = map[string]string{"formatJSON": "CmdOrCtrl+Alt+J"}
+	a.applyShortcuts()
+	if got := len(a.activeShortcuts); got != 8 {
+		t.Fatalf("active shortcuts after setting JSON = %d, want 8", got)
+	}
+	entry, ok := a.shortcutIndex[shortcutFormatJSON]
+	if !ok || entry.spec != "CmdOrCtrl+Alt+J" {
+		t.Fatalf("JSON entry = %+v, %v", entry, ok)
+	}
+	if got, want := a.shortcutDisplay(shortcutFormatJSON), shortcutText("CmdOrCtrl+Alt+J"); got != want {
+		t.Fatalf("JSON display = %q, want %q", got, want)
+	}
+}
+
+func TestEditorShortcutNoAllocation(t *testing.T) {
+	a := New(settings.Default(), t.TempDir())
+	a.addDocument(docAt("/tmp/a.txt", "x"))
+	tab := a.activeTab()
+	ev := ui.InputEvent{Kind: ui.InputKeyDown, Key: ui.KeyV}
+	if allocs := testing.AllocsPerRun(200, func() { a.handleEditorShortcut(tab, ev) }); allocs != 0 {
+		t.Fatalf("a plain key allocated %v times per run", allocs)
+	}
+}

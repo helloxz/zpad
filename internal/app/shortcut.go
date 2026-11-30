@@ -128,6 +128,57 @@ func shortcutDefFor(id shortcutAction) (shortcutDef, bool) {
 	return shortcutDef{}, false
 }
 
+// activeShortcut is a shortcut resolved for this platform: its parsed key
+// and the text menus and tooltips show. The index is built when the
+// settings change, so no key or frame parses a shortcut string again.
+type activeShortcut struct {
+	def     shortcutDef
+	spec    string
+	display string
+	combo   shortcuts.Combo
+	mods    ui.Modifiers
+	key     ui.Key
+}
+
+// rebuildShortcutIndex resolves the shortcuts the settings hold. Only
+// actions with a usable key are in it; a disabled or invalid one is
+// absent, so looking it up gives no key.
+func (a *App) rebuildShortcutIndex() {
+	a.shortcutIndex = make(map[shortcutAction]activeShortcut, len(shortcutDefs))
+	a.activeShortcuts = a.activeShortcuts[:0]
+	a.activeAppShortcuts = a.activeAppShortcuts[:0]
+	for _, def := range shortcutDefs {
+		spec := a.shortcutSpec(def.id)
+		if spec == "" {
+			continue
+		}
+		combo, err := shortcuts.Parse(spec)
+		if err != nil {
+			continue
+		}
+		if err := shortcuts.Validate(combo); err != nil {
+			continue
+		}
+		mods, key, ok := combo.UI()
+		if !ok {
+			continue
+		}
+		entry := activeShortcut{
+			def:     def,
+			spec:    spec,
+			display: shortcutText(spec),
+			combo:   combo,
+			mods:    mods,
+			key:     key,
+		}
+		a.shortcutIndex[def.id] = entry
+		a.activeShortcuts = append(a.activeShortcuts, entry)
+		if def.scope == shortcutApp {
+			a.activeAppShortcuts = append(a.activeAppShortcuts, entry)
+		}
+	}
+}
+
 // title is the action's name as the settings row and conflict messages
 // show it, in the language of the moment.
 func (d shortcutDef) title() string {
@@ -226,28 +277,27 @@ func (a *App) shortcutSpec(id shortcutAction) string {
 
 // shortcutCombo is the action's key, if it has one this build can use.
 func (a *App) shortcutCombo(id shortcutAction) (shortcuts.Combo, bool) {
-	spec := a.shortcutSpec(id)
-	if spec == "" {
+	entry, ok := a.shortcutIndex[id]
+	if !ok {
 		return shortcuts.Combo{}, false
 	}
-	combo, err := shortcuts.Parse(spec)
-	if err != nil {
-		return shortcuts.Combo{}, false
-	}
-	if err := shortcuts.Validate(combo); err != nil {
-		return shortcuts.Combo{}, false
-	}
-	return combo, true
+	return entry.combo, true
 }
 
 // shortcutDisplay is the action's key as a tooltip or menu writes it.
 func (a *App) shortcutDisplay(id shortcutAction) string {
-	return shortcutText(a.shortcutSpec(id))
+	if entry, ok := a.shortcutIndex[id]; ok {
+		return entry.display
+	}
+	return ""
 }
 
 // shortcutAccel is the action's key as a menu item's Accelerator takes it.
 func (a *App) shortcutAccel(id shortcutAction) string {
-	return a.shortcutSpec(id)
+	if entry, ok := a.shortcutIndex[id]; ok {
+		return entry.spec
+	}
+	return ""
 }
 
 // shortcutTarget is a resolved key, for comparing two shortcuts on the
@@ -289,28 +339,20 @@ func (a *App) shortcutTargetOf(id shortcutAction) (shortcutTarget, bool) {
 // ApplyKeyShortcut adds the action's key to an element's accessible
 // shortcut hint, when it has one.
 func (a *App) ApplyKeyShortcut(e ui.Element, id shortcutAction) ui.Element {
-	combo, ok := a.shortcutCombo(id)
+	entry, ok := a.shortcutIndex[id]
 	if !ok {
 		return e
 	}
-	mods, key, ok := combo.UI()
-	if !ok {
-		return e
-	}
-	return e.KeyShortcuts(mods, key)
+	return e.KeyShortcuts(entry.mods, entry.key)
 }
 
 // MenuShortcut adds the action's key to a menu item, when it has one.
 func (a *App) MenuShortcut(it *ui.MenuItem, id shortcutAction) *ui.MenuItem {
-	combo, ok := a.shortcutCombo(id)
+	entry, ok := a.shortcutIndex[id]
 	if !ok {
 		return it
 	}
-	mods, key, ok := combo.UI()
-	if !ok {
-		return it
-	}
-	return it.Shortcut(mods, key)
+	return it.Shortcut(entry.mods, entry.key)
 }
 
 // shortcutsAllowed reports whether the window's shortcuts may run: no
@@ -325,20 +367,10 @@ func (a *App) shortcutsAllowed() bool {
 // focused editor handles them first through its OnInput, so this is for
 // the focus elsewhere; a native menu item's accelerator runs first of all.
 func (a *App) handleAppShortcuts(c *ui.Context) {
-	for _, def := range shortcutDefs {
-		if def.scope != shortcutApp {
-			continue
-		}
-		combo, ok := a.shortcutCombo(def.id)
-		if !ok {
-			continue
-		}
-		mods, key, ok := combo.UI()
-		if !ok {
-			continue
-		}
-		if c.Shortcut(mods, key) && !c.ShortcutRepeated() {
-			def.run(a, a.activeTab())
+	for i := range a.activeAppShortcuts {
+		entry := &a.activeAppShortcuts[i]
+		if c.Shortcut(entry.mods, entry.key) && !c.ShortcutRepeated() {
+			entry.def.run(a, a.activeTab())
 			return
 		}
 	}
@@ -353,20 +385,10 @@ func (a *App) handleEditorShortcut(tab *Tab, ev ui.InputEvent) bool {
 	if a.shortcutCapture != "" || tab.preview {
 		return false
 	}
-	for _, def := range shortcutDefs {
-		if def.scope != shortcutApp && def.scope != shortcutEditor {
-			continue
-		}
-		combo, ok := a.shortcutCombo(def.id)
-		if !ok {
-			continue
-		}
-		mods, key, ok := combo.UI()
-		if !ok {
-			continue
-		}
-		if ev.Mods == mods && ev.Key == key {
-			def.run(a, tab)
+	for i := range a.activeShortcuts {
+		entry := &a.activeShortcuts[i]
+		if ev.Mods == entry.mods && ev.Key == entry.key {
+			entry.def.run(a, tab)
 			return true
 		}
 	}
@@ -475,9 +497,10 @@ func (a *App) shadowEditorSoftWrap(b editor.Binding) bool {
 	return !a.shortcutMatchesBinding(shortcutSoftWrap, b)
 }
 
-// applyShortcuts rebuilds the menu with the actions' keys and gives every
-// open editor their bindings. The settings call it after a change.
+// applyShortcuts rebuilds the resolved shortcuts and the menu, and gives
+// every open editor its bindings. The settings call it after a change.
 func (a *App) applyShortcuts() {
+	a.rebuildShortcutIndex()
 	a.InstallMenu()
 	for _, p := range []*Pane{&a.left, &a.right} {
 		for _, tab := range p.tabs {
