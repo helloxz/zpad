@@ -255,16 +255,22 @@ const sidebarTabFontSize float32 = 12
 
 // sidebarTabsSlack is how much narrower the tab row may get than its
 // labels would take uncompressed: the row gives up its right padding and
-// shrinks the menu button before a label would be clipped. The margin past
-// that keeps the default 240 DIPs in English on the text tabs, as it is
-// today, on a platform font a little wider than this one's.
+// shrinks the menu button before a label would be clipped. It applies to
+// widths below the default, where the labels may switch to icons.
 const sidebarTabsSlack float32 = 18
 
 // sidebarTabsFitText reports whether the three text tabs still fit beside
-// the menu button at the sidebar's width. The labels are measured rather
-// than compared with a fixed width, so Chinese and English, and the
-// narrower UI fonts of other platforms, all switch at the width they need.
+// the menu button at the sidebar's width. The default width keeps its
+// labels on every platform's UI font, as it always has, even where that
+// font takes a few DIPs more than the row: the sidebar only switches to
+// icons for the narrower widths the user chooses. Below the default the
+// labels are measured rather than compared with a fixed width, so Chinese
+// and English, and the fonts of other platforms, switch at the width they
+// need.
 func (a *App) sidebarTabsFitText(c *ui.Context) bool {
+	if a.Settings.SidebarWidth >= settings.DefaultSidebarWidth {
+		return true
+	}
 	need := float32(16 + 8 + 26) // row padding, gaps, menu
 	for _, label := range []string{locales.OpenFiles(), locales.Workspace(), locales.Home()} {
 		w, _ := c.MeasureText(0, ui.Span{Text: label, Size: sidebarTabFontSize})
