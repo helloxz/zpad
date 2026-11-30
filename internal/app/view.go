@@ -38,18 +38,26 @@ func (a *App) View(c *ui.Context) {
 	t := a.themeDefinition().UI
 	c.SetTheme(t)
 	c.SetMenuPresentation(ui.PopoverMenus)
-	if !a.showSettings && !a.aboutOpen && !a.renameOpen && !a.createOpen && !a.diffOpen {
-		if c.Shortcut(ui.Cmd|ui.Shift, ui.KeyF) && !c.ShortcutRepeated() {
-			a.openSearchPanel()
-		}
-		if c.Shortcut(ui.Cmd|ui.Shift, ui.KeyV) && !c.ShortcutRepeated() {
-			a.ToggleMarkdownPreview()
-		}
+	if a.shortcutsAllowed() {
+		a.handleAppShortcuts(c)
+		// Open in Browser keeps its fixed key; it is not in the settings'
+		// customizable actions.
 		if c.Shortcut(ui.Cmd|ui.Shift, ui.KeyB) && !c.ShortcutRepeated() {
 			a.OpenActiveInBrowser()
 		}
-		if c.Shortcut(ui.Cmd|ui.Shift, ui.KeyJ) && !c.ShortcutRepeated() {
-			a.openSnippets()
+		// The editor's font size: Cmd/Ctrl and the plus key, which most
+		// keyboards type as Shift and the equal key, then minus, and zero
+		// to go back to the default.
+		if c.Shortcut(ui.Cmd, ui.KeyEqual) || c.Shortcut(ui.Cmd|ui.Shift, ui.KeyEqual) {
+			if !c.ShortcutRepeated() {
+				a.ChangeFontSize(1)
+			}
+		}
+		if c.Shortcut(ui.Cmd, ui.KeyMinus) && !c.ShortcutRepeated() {
+			a.ChangeFontSize(-1)
+		}
+		if c.Shortcut(ui.Cmd, ui.Key0) && !c.ShortcutRepeated() {
+			a.ResetFontSize()
 		}
 		// Escape leaves a Markdown preview wherever the focus is: the
 		// preview keeps a scroll state rather than a cursor, so there is
@@ -117,8 +125,7 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 	// keeps its own padding.
 	bar := c.TitleBar()
 	tb := ui.Toolbar(c, func() {
-		a.iconButton(c, t, iconSidebar, locales.ToggleSidebar(), a.Settings.SidebarOpen, a.toggleSidebar).
-			KeyShortcuts(ui.Cmd, ui.KeyB)
+		a.ApplyKeyShortcut(a.iconButton(c, t, iconSidebar, locales.ToggleSidebar(), a.Settings.SidebarOpen, a.toggleSidebar), shortcutToggleSidebar)
 		a.iconButton(c, t, iconPlus, locales.NewFile(), false, a.NewFile).
 			KeyShortcuts(ui.Cmd, ui.KeyN)
 		a.iconButton(c, t, iconOpen, locales.OpenFile(), false, a.OpenFileDialog).
@@ -135,8 +142,7 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 		a.iconButton(c, t, iconSearch, locales.Find(), false, a.findActive).
 			KeyShortcuts(ui.Cmd, ui.KeyF)
 		a.toolButton(c, t)
-		a.iconButton(c, t, iconSnippets, locales.Snippets(), a.snippetsOpen, a.openSnippets).
-			KeyShortcuts(ui.Cmd|ui.Shift, ui.KeyJ)
+		a.ApplyKeyShortcut(a.iconButton(c, t, iconSnippets, locales.Snippets(), a.snippetsOpen, a.openSnippets), shortcutSnippets)
 		a.iconButton(c, t, iconInfo, locales.AboutApp(), a.aboutOpen, a.openAbout)
 		ui.Spacer(c)
 		a.iconButton(c, t, iconUpdate, locales.CheckForUpdates(), false, a.checkUpdates)
@@ -174,8 +180,8 @@ func (a *App) toolButton(c *ui.Context, t *ui.Theme) {
 // that chooses the direction or closes the split.
 func (a *App) splitButton(c *ui.Context, t *ui.Theme) {
 	b := ui.ButtonBase(c).Size(28, 28).Center().Radius(6).
-		Label(locales.SplitMenu()).Tooltip(locales.SplitMenu()).Cursor(ui.CursorPointer).
-		KeyShortcuts(ui.Cmd, ui.KeyBackslash)
+		Label(locales.SplitMenu()).Tooltip(locales.SplitMenu()).Cursor(ui.CursorPointer)
+	b = a.ApplyKeyShortcut(b, shortcutToggleSplit)
 	if a.split || b.Hovered() {
 		b.Background(t.SurfaceHover)
 	}
@@ -1142,7 +1148,7 @@ func (a *App) tabContextMenu(m *ui.Menu, paneIdx, i int) {
 		} else if !can {
 			label = locales.PreviewTooLarge()
 		}
-		if m.Item(label).Disabled(!can).Chosen() {
+		if item := a.MenuShortcut(m.Item(label).Disabled(!can), shortcutMarkdownPreview); item.Chosen() {
 			a.activateTab(paneIdx, i)
 			a.toggleTabPreview(tab)
 		}
@@ -1211,6 +1217,7 @@ func (a *App) configureEditor(tab *Tab, t *ui.Theme) {
 	st.ContextMenu = func(m *ui.Menu) {
 		a.editorContextMenu(tab, m)
 	}
+	st.OnInput = func(ev ui.InputEvent) bool { return a.editorInput(tab, ev) }
 	a.configureVim(tab, st)
 }
 
@@ -1230,6 +1237,11 @@ func whitespaceMode(v string) editor.Whitespace {
 }
 
 func (a *App) editorContextMenu(tab *Tab, m *ui.Menu) {
+	editable := tab != nil && !tab.doc.ReadOnly && !tab.preview
+	if item := a.MenuShortcut(m.Item(locales.DeleteLine()).Disabled(!editable), shortcutDeleteLine); item.Chosen() {
+		a.DeleteLine(tab)
+	}
+	m.Separator()
 	// MyGo separates the app's items from its own: one line, not two.
 	// The Markdown preview is here because the editor's own menu has no
 	// place for it; the tab's menu shows the same item.
@@ -1239,7 +1251,7 @@ func (a *App) editorContextMenu(tab *Tab, m *ui.Menu) {
 		if !can {
 			label = locales.PreviewTooLarge()
 		}
-		if m.Item(label).Shortcut(ui.Cmd|ui.Shift, ui.KeyV).Disabled(!can).Chosen() {
+		if item := a.MenuShortcut(m.Item(label).Disabled(!can), shortcutMarkdownPreview); item.Chosen() {
 			a.toggleTabPreview(tab)
 		}
 	}
@@ -1425,7 +1437,7 @@ func (a *App) browserButton(c *ui.Context, t *ui.Theme, tab *Tab) {
 	}
 	b := ui.ButtonBase(c.Key("open-in-browser")).Size(20, 20).Center().Radius(4).
 		Label(locales.OpenInBrowser()).
-		Tooltip(locales.OpenInBrowser()+" ("+openInBrowserShortcut()+")").
+		Tooltip(browserTip(openInBrowserShortcut())).
 		KeyShortcuts(ui.Cmd|ui.Shift, ui.KeyB).
 		Cursor(ui.CursorPointer)
 	color := t.TextMuted
@@ -1448,15 +1460,18 @@ func (a *App) browserButton(c *ui.Context, t *ui.Theme, tab *Tab) {
 // disabled there with a tooltip that says why.
 func (a *App) softWrapButton(c *ui.Context, t *ui.Theme, doc *Document) {
 	unavailable := doc != nil && doc.noSoftWrap()
-	tip := locales.SoftWrap() + " (" + softWrapShortcut() + ")"
+	tip := locales.SoftWrap()
+	if shortcut := a.softWrapShortcut(); shortcut != "" {
+		tip += " (" + shortcut + ")"
+	}
 	if unavailable {
 		tip = locales.SoftWrapUnavailable()
 	}
 	b := ui.ButtonBase(c.Key("toggle-soft-wrap")).Size(20, 20).Center().Radius(4).
 		Label(locales.SoftWrap()).
 		Tooltip(tip).
-		KeyShortcuts(ui.Alt, ui.KeyZ).
 		Cursor(ui.CursorPointer)
+	b = a.ApplyKeyShortcut(b, shortcutSoftWrap)
 	if unavailable {
 		b.Disabled(true)
 	}

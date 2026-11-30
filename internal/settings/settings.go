@@ -55,6 +55,11 @@ type Settings struct {
 	// the user data directory and restores it on the next launch, instead
 	// of asking to save it when the window closes or the app quits.
 	KeepUnsaved bool `json:"keepUnsaved"`
+
+	// Shortcuts overrides the keys of the app's common actions, keyed by
+	// action id: "markdownPreview" and the like. A missing action keeps its
+	// default; an empty string gives it no key.
+	Shortcuts map[string]string `json:"shortcuts,omitempty"`
 }
 
 // Default returns the settings of a first launch.

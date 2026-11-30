@@ -251,6 +251,32 @@
   "confirmCloseDisabledDescription": "Not used while unsaved content is kept: quitting keeps it instead.",
   "keepUnsaved": "Keep Changes on Quit",
   "keepUnsavedDescription": "Closing the window or quitting keeps unsaved tabs, including new files, and restores them on the next launch. Closing a tab still asks to save it.",
+  "shortcutsSection": "Keyboard Shortcuts",
+  "shortcutsDescription": "Customize a few common actions. Basic shortcuts such as New, Save and Copy stay fixed.",
+  "deleteLine": "Delete Line",
+  "formatJSON": "Format JSON",
+  "shortcutRecording": "Press shortcut…",
+  "shortcutNotSet": "Not set",
+  "shortcutClear": "Clear Shortcut",
+  "shortcutReset": "Reset to Default",
+  "shortcutResetAll": "Reset Shortcuts",
+  "shortcutResetAllDescription": "Clear every custom key and use the defaults.",
+  "shortcutHelp": "Press Cmd, Ctrl, Alt + a key, or a function key. Esc cancels, Backspace clears.",
+  "shortcutNeedsModifier": "Use Cmd, Ctrl, Alt or a function key.",
+  "shortcutModifierOnly": "Press a key with the modifier.",
+  "shortcutUnsupportedKey": "That key cannot be used.",
+  "shortcutReserved": "That combination is taken by the system or a fixed menu item.",
+  "shortcutConflict": "Already used by “{name}”",
+  "@shortcutConflict": {
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Preview Markdown"
+      }
+    }
+  },
+  "shortcutEditorConflict": "Overrides the editor's default key.",
+  "shortcutMacOption": "On macOS, ⌥ with a letter types a special character.",
   "restoreDefaults": "Restore Defaults",
   "restoreDefaultsQuestion": "Restore all settings to their defaults?",
   "settingsReset": "Settings restored to defaults",

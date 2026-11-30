@@ -219,6 +219,32 @@
   "confirmCloseDisabledDescription": "「退出时保留更改」开启时不生效：退出会保留内容而不是提示保存。",
   "keepUnsaved": "退出时保留更改",
   "keepUnsavedDescription": "关闭窗口或退出时保留未保存的标签（包括新建文件），下次启动自动恢复；关闭单个标签仍会询问是否保存。",
+  "shortcutsSection": "快捷键",
+  "shortcutsDescription": "只自定义常用动作；新建、保存、复制粘贴等基础快捷键保持固定。",
+  "deleteLine": "删除当前行",
+  "formatJSON": "格式化 JSON",
+  "shortcutRecording": "按下快捷键…",
+  "shortcutNotSet": "未设置",
+  "shortcutClear": "清除快捷键",
+  "shortcutReset": "恢复默认",
+  "shortcutResetAll": "恢复默认快捷键",
+  "shortcutResetAllDescription": "清除所有自定义键，恢复默认键位。",
+  "shortcutHelp": "按下 Cmd / Ctrl / Alt + 键或功能键；Esc 取消，Backspace 清除。",
+  "shortcutNeedsModifier": "请使用 Cmd、Ctrl、Alt 或功能键。",
+  "shortcutModifierOnly": "请按下带修饰键的完整组合。",
+  "shortcutUnsupportedKey": "该按键不能用作快捷键。",
+  "shortcutReserved": "该组合已被系统或固定菜单占用。",
+  "shortcutConflict": "已被“{name}”占用",
+  "@shortcutConflict": {
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "预览 Markdown"
+      }
+    }
+  },
+  "shortcutEditorConflict": "会覆盖编辑器的默认键。",
+  "shortcutMacOption": "macOS 上 ⌥+字母会输入特殊字符。",
   "restoreDefaults": "恢复默认",
   "restoreDefaultsQuestion": "恢复所有默认设置？",
   "settingsReset": "已恢复默认设置",

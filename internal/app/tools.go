@@ -331,7 +331,7 @@ func (a *App) toolMenu(m *ui.Menu, tab *Tab) {
 	}).Disabled(!editable)
 
 	m.Submenu(locales.JsonGroup(), func(mm *ui.Menu) {
-		if mm.Item(locales.JsonFormat()).Disabled(!jsonReady).Chosen() {
+		if a.MenuShortcut(mm.Item(locales.JsonFormat()).Disabled(!jsonReady), shortcutFormatJSON).Chosen() {
 			a.runTextTool(tab, toolJSONFormat)
 		}
 		if mm.Item(locales.JsonMinify()).Disabled(!jsonReady).Chosen() {

@@ -255,17 +255,26 @@ func (a *App) previewButton(c *ui.Context, t *ui.Theme, tab *Tab) {
 	}
 	can := a.canPreviewTab(tab)
 	label := locales.PreviewMarkdown()
-	tip := label + " (" + markdownPreviewShortcut() + ")"
+	shortcut := a.markdownPreviewShortcut()
+	tip := label
+	if shortcut != "" {
+		tip += " (" + shortcut + ")"
+	}
 	if tab.preview {
 		label = locales.BackToSource()
-		tip = label + " (Esc / " + markdownPreviewShortcut() + ")"
+		tip = label
+		if shortcut != "" {
+			tip += " (Esc / " + shortcut + ")"
+		} else {
+			tip += " (Esc)"
+		}
 	} else if !can {
 		tip = locales.PreviewTooLarge()
 	}
 	b := ui.ButtonBase(c.Key("markdown-preview")).Size(20, 20).Center().Radius(4).
 		Label(label).Tooltip(tip).
-		KeyShortcuts(ui.Cmd|ui.Shift, ui.KeyV).
 		Cursor(ui.CursorPointer).Disabled(!can)
+	b = a.ApplyKeyShortcut(b, shortcutMarkdownPreview)
 	color := t.TextMuted
 	if tab.preview {
 		b.Background(t.SurfaceHover)
@@ -284,8 +293,8 @@ func (a *App) previewButton(c *ui.Context, t *ui.Theme, tab *Tab) {
 
 // markdownPreviewShortcut is the shortcut that toggles the preview, as its
 // tooltip shows it.
-func markdownPreviewShortcut() string {
-	return shortcutText("CmdOrCtrl+Shift+V")
+func (a *App) markdownPreviewShortcut() string {
+	return a.shortcutDisplay(shortcutMarkdownPreview)
 }
 
 // openMarkdownLink follows a link clicked in a preview: headings scroll

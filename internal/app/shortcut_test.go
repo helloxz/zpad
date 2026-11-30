@@ -30,19 +30,20 @@ func TestShortcutTextFollowsThePlatform(t *testing.T) {
 }
 
 func TestShortcutTooltipsFollowThePlatform(t *testing.T) {
-	if got, want := markdownPreviewShortcut(), shortcutText("CmdOrCtrl+Shift+V"); got != want {
+	a := New(settings.Default(), t.TempDir())
+	if got, want := a.markdownPreviewShortcut(), shortcutText("CmdOrCtrl+Shift+V"); got != want {
 		t.Errorf("preview tooltip shortcut = %q, want %q", got, want)
 	}
 	if got, want := openInBrowserShortcut(), shortcutText("CmdOrCtrl+Shift+B"); got != want {
 		t.Errorf("browser tooltip shortcut = %q, want %q", got, want)
 	}
-	if got, want := softWrapShortcut(), shortcutText("Alt+Z"); got != want {
+	if got, want := a.softWrapShortcut(), shortcutText("Alt+Z"); got != want {
 		t.Errorf("word wrap tooltip shortcut = %q, want %q", got, want)
 	}
 	if runtime.GOOS == "darwin" {
 		return
 	}
-	if markdownPreviewShortcut() == "⌘⇧V" || openInBrowserShortcut() == "⌘⇧B" {
+	if a.markdownPreviewShortcut() == "⌘⇧V" || openInBrowserShortcut() == "⌘⇧B" {
 		t.Errorf("tooltips write macOS symbols on %s", runtime.GOOS)
 	}
 }

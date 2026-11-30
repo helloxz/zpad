@@ -113,18 +113,12 @@ func (h *vimHost) WriteClipboard(text string) {
 // says, and gives the editor the caret shape and input method of its mode.
 func (a *App) configureVim(tab *Tab, st *editor.State) {
 	if !a.Settings.VimMode || tab.preview {
-		if st.OnInput != nil {
-			st.OnInput = nil
-		}
 		st.NoInputMethod = false
 		st.CursorShape = editor.CursorBar
 		return
 	}
 	if tab.vim == nil {
 		tab.vim = vim.New()
-	}
-	if st.OnInput == nil {
-		st.OnInput = func(ev ui.InputEvent) bool { return a.vimInput(tab, ev) }
 	}
 	a.applyVimState(tab)
 }
@@ -308,7 +302,6 @@ func (a *App) vimModeChanged() {
 				continue
 			}
 			tab.vim = nil
-			tab.state.OnInput = nil
 			tab.state.NoInputMethod = false
 			tab.state.CursorShape = editor.CursorBar
 		}

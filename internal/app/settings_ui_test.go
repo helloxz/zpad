@@ -20,6 +20,7 @@ func TestSettingsModalOpens(t *testing.T) {
 		locales.EditorSection(),
 		locales.FilesSection(),
 		locales.WorkspaceSection(),
+		locales.ShortcutsSection(),
 		locales.SoftWrap(),
 		locales.SoftWrapDescription(),
 		locales.ShowWhitespace(),

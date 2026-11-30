@@ -40,8 +40,8 @@ func TestVimModeIsOffByDefault(t *testing.T) {
 		t.Fatal("Vim mode is on by default")
 	}
 	tab := a.pane(0).activeTab()
-	if tab.state.OnInput != nil {
-		t.Fatal("the editor has a modal input while Vim mode is off")
+	if tab.vim != nil {
+		t.Fatal("the editor has a Vim session while Vim mode is off")
 	}
 	if tab.state.NoInputMethod {
 		t.Fatal("input methods are off while Vim mode is off")
@@ -174,13 +174,13 @@ func TestVimModeToggle(t *testing.T) {
 	a.Settings.VimMode = true
 	a.vimModeChanged()
 	tt.Frame()
-	if tab.vim == nil || tab.state.OnInput == nil {
+	if tab.vim == nil {
 		t.Fatal("turning Vim mode on did not install it")
 	}
 	a.Settings.VimMode = false
 	a.vimModeChanged()
 	tt.Frame()
-	if tab.vim != nil || tab.state.OnInput != nil {
+	if tab.vim != nil {
 		t.Fatal("turning Vim mode off did not remove it")
 	}
 	if tab.state.CursorShape != editor.CursorBar {

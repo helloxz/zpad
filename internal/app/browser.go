@@ -23,10 +23,20 @@ func isHTMLPath(path string) bool {
 	return false
 }
 
-// openInBrowserShortcut is the shortcut that opens the active HTML file in
-// the browser, as its tooltip shows it.
+// openInBrowserShortcut is the fixed shortcut that opens the active HTML
+// file in the browser, as its tooltip shows it. It is not one of the
+// settings' customizable actions.
 func openInBrowserShortcut() string {
 	return shortcutText("CmdOrCtrl+Shift+B")
+}
+
+// browserTip writes the browser button's tooltip, with its key when it has
+// one.
+func browserTip(shortcut string) string {
+	if shortcut == "" {
+		return locales.OpenInBrowser()
+	}
+	return locales.OpenInBrowser() + " (" + shortcut + ")"
 }
 
 // canOpenInBrowser reports whether the active tab has an HTML file to open

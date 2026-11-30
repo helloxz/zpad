@@ -13,6 +13,7 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/helloxz/zpad/internal/caseconv"
 	"github.com/helloxz/zpad/internal/encoding"
+	"github.com/helloxz/zpad/internal/settings"
 	"github.com/helloxz/zpad/locales"
 )
 
@@ -335,6 +336,33 @@ func (a *App) confirmLargeFile(path string, maxMB int) bool {
 // frame of the view around it, so it asks for the frame that shows the tab.
 func (a *App) NewFile() {
 	a.addDocument(a.newUntitledDocument())
+	a.update()
+}
+
+// ChangeFontSize steps the editor's font size by delta, kept within the
+// range the settings allow. The editor, the Markdown preview and the text
+// compare view read the setting again on the next frame. A step past an end
+// of the range changes nothing.
+func (a *App) ChangeFontSize(delta float32) {
+	a.SetFontSize(a.Settings.FontSize + delta)
+}
+
+// ResetFontSize returns the editor's font size to that of a first launch.
+func (a *App) ResetFontSize() {
+	a.SetFontSize(settings.Default().FontSize)
+}
+
+// SetFontSize sets the editor's font size, kept within 10 to 28, and saves
+// it. The settings panel's number field shows the same value while it is
+// open.
+func (a *App) SetFontSize(size float32) {
+	size = min(max(size, 10), 28)
+	if size == a.Settings.FontSize {
+		return
+	}
+	a.Settings.FontSize = size
+	a.fontSize = float64(size)
+	a.saveSettings()
 	a.update()
 }
 

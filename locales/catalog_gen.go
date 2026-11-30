@@ -2068,6 +2068,186 @@ func (msgs Messages) KeepUnsavedDescription() string {
 	return Catalog.Format(msgs.locale, "keepUnsavedDescription", nil)
 }
 
+// ShortcutsSection says "Keyboard Shortcuts"
+// in the language the app shows.
+func ShortcutsSection() string { return In(i18n.Locale()).ShortcutsSection() }
+
+// ShortcutsSection says "Keyboard Shortcuts"
+// in the language of msgs.
+func (msgs Messages) ShortcutsSection() string {
+	return Catalog.Format(msgs.locale, "shortcutsSection", nil)
+}
+
+// ShortcutsDescription says "Customize a few common actions. Basic shortcuts such as New, Save and Copy stay fixed."
+// in the language the app shows.
+func ShortcutsDescription() string { return In(i18n.Locale()).ShortcutsDescription() }
+
+// ShortcutsDescription says "Customize a few common actions. Basic shortcuts such as New, Save and Copy stay fixed."
+// in the language of msgs.
+func (msgs Messages) ShortcutsDescription() string {
+	return Catalog.Format(msgs.locale, "shortcutsDescription", nil)
+}
+
+// DeleteLine says "Delete Line"
+// in the language the app shows.
+func DeleteLine() string { return In(i18n.Locale()).DeleteLine() }
+
+// DeleteLine says "Delete Line"
+// in the language of msgs.
+func (msgs Messages) DeleteLine() string {
+	return Catalog.Format(msgs.locale, "deleteLine", nil)
+}
+
+// FormatJSON says "Format JSON"
+// in the language the app shows.
+func FormatJSON() string { return In(i18n.Locale()).FormatJSON() }
+
+// FormatJSON says "Format JSON"
+// in the language of msgs.
+func (msgs Messages) FormatJSON() string {
+	return Catalog.Format(msgs.locale, "formatJSON", nil)
+}
+
+// ShortcutRecording says "Press shortcut…"
+// in the language the app shows.
+func ShortcutRecording() string { return In(i18n.Locale()).ShortcutRecording() }
+
+// ShortcutRecording says "Press shortcut…"
+// in the language of msgs.
+func (msgs Messages) ShortcutRecording() string {
+	return Catalog.Format(msgs.locale, "shortcutRecording", nil)
+}
+
+// ShortcutNotSet says "Not set"
+// in the language the app shows.
+func ShortcutNotSet() string { return In(i18n.Locale()).ShortcutNotSet() }
+
+// ShortcutNotSet says "Not set"
+// in the language of msgs.
+func (msgs Messages) ShortcutNotSet() string {
+	return Catalog.Format(msgs.locale, "shortcutNotSet", nil)
+}
+
+// ShortcutClear says "Clear Shortcut"
+// in the language the app shows.
+func ShortcutClear() string { return In(i18n.Locale()).ShortcutClear() }
+
+// ShortcutClear says "Clear Shortcut"
+// in the language of msgs.
+func (msgs Messages) ShortcutClear() string {
+	return Catalog.Format(msgs.locale, "shortcutClear", nil)
+}
+
+// ShortcutReset says "Reset to Default"
+// in the language the app shows.
+func ShortcutReset() string { return In(i18n.Locale()).ShortcutReset() }
+
+// ShortcutReset says "Reset to Default"
+// in the language of msgs.
+func (msgs Messages) ShortcutReset() string {
+	return Catalog.Format(msgs.locale, "shortcutReset", nil)
+}
+
+// ShortcutResetAll says "Reset Shortcuts"
+// in the language the app shows.
+func ShortcutResetAll() string { return In(i18n.Locale()).ShortcutResetAll() }
+
+// ShortcutResetAll says "Reset Shortcuts"
+// in the language of msgs.
+func (msgs Messages) ShortcutResetAll() string {
+	return Catalog.Format(msgs.locale, "shortcutResetAll", nil)
+}
+
+// ShortcutResetAllDescription says "Clear every custom key and use the defaults."
+// in the language the app shows.
+func ShortcutResetAllDescription() string { return In(i18n.Locale()).ShortcutResetAllDescription() }
+
+// ShortcutResetAllDescription says "Clear every custom key and use the defaults."
+// in the language of msgs.
+func (msgs Messages) ShortcutResetAllDescription() string {
+	return Catalog.Format(msgs.locale, "shortcutResetAllDescription", nil)
+}
+
+// ShortcutHelp says "Press Cmd, Ctrl, Alt + a key, or a function key. Esc cancels, Backspace clears."
+// in the language the app shows.
+func ShortcutHelp() string { return In(i18n.Locale()).ShortcutHelp() }
+
+// ShortcutHelp says "Press Cmd, Ctrl, Alt + a key, or a function key. Esc cancels, Backspace clears."
+// in the language of msgs.
+func (msgs Messages) ShortcutHelp() string {
+	return Catalog.Format(msgs.locale, "shortcutHelp", nil)
+}
+
+// ShortcutNeedsModifier says "Use Cmd, Ctrl, Alt or a function key."
+// in the language the app shows.
+func ShortcutNeedsModifier() string { return In(i18n.Locale()).ShortcutNeedsModifier() }
+
+// ShortcutNeedsModifier says "Use Cmd, Ctrl, Alt or a function key."
+// in the language of msgs.
+func (msgs Messages) ShortcutNeedsModifier() string {
+	return Catalog.Format(msgs.locale, "shortcutNeedsModifier", nil)
+}
+
+// ShortcutModifierOnly says "Press a key with the modifier."
+// in the language the app shows.
+func ShortcutModifierOnly() string { return In(i18n.Locale()).ShortcutModifierOnly() }
+
+// ShortcutModifierOnly says "Press a key with the modifier."
+// in the language of msgs.
+func (msgs Messages) ShortcutModifierOnly() string {
+	return Catalog.Format(msgs.locale, "shortcutModifierOnly", nil)
+}
+
+// ShortcutUnsupportedKey says "That key cannot be used."
+// in the language the app shows.
+func ShortcutUnsupportedKey() string { return In(i18n.Locale()).ShortcutUnsupportedKey() }
+
+// ShortcutUnsupportedKey says "That key cannot be used."
+// in the language of msgs.
+func (msgs Messages) ShortcutUnsupportedKey() string {
+	return Catalog.Format(msgs.locale, "shortcutUnsupportedKey", nil)
+}
+
+// ShortcutReserved says "That combination is taken by the system or a fixed menu item."
+// in the language the app shows.
+func ShortcutReserved() string { return In(i18n.Locale()).ShortcutReserved() }
+
+// ShortcutReserved says "That combination is taken by the system or a fixed menu item."
+// in the language of msgs.
+func (msgs Messages) ShortcutReserved() string {
+	return Catalog.Format(msgs.locale, "shortcutReserved", nil)
+}
+
+// ShortcutConflict says "Already used by “{name}”"
+// in the language the app shows.
+func ShortcutConflict(name string) string { return In(i18n.Locale()).ShortcutConflict(name) }
+
+// ShortcutConflict says "Already used by “{name}”"
+// in the language of msgs.
+func (msgs Messages) ShortcutConflict(name string) string {
+	return Catalog.Format(msgs.locale, "shortcutConflict", map[string]any{"name": name})
+}
+
+// ShortcutEditorConflict says "Overrides the editor's default key."
+// in the language the app shows.
+func ShortcutEditorConflict() string { return In(i18n.Locale()).ShortcutEditorConflict() }
+
+// ShortcutEditorConflict says "Overrides the editor's default key."
+// in the language of msgs.
+func (msgs Messages) ShortcutEditorConflict() string {
+	return Catalog.Format(msgs.locale, "shortcutEditorConflict", nil)
+}
+
+// ShortcutMacOption says "On macOS, ⌥ with a letter types a special character."
+// in the language the app shows.
+func ShortcutMacOption() string { return In(i18n.Locale()).ShortcutMacOption() }
+
+// ShortcutMacOption says "On macOS, ⌥ with a letter types a special character."
+// in the language of msgs.
+func (msgs Messages) ShortcutMacOption() string {
+	return Catalog.Format(msgs.locale, "shortcutMacOption", nil)
+}
+
 // RestoreDefaults says "Restore Defaults"
 // in the language the app shows.
 func RestoreDefaults() string { return In(i18n.Locale()).RestoreDefaults() }

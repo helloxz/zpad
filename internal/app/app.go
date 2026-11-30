@@ -210,6 +210,15 @@ type App struct {
 	showSettings bool
 	aboutOpen    bool
 	aboutIcon    *ui.Bitmap
+
+	// The shortcut being recorded in the settings, the field that reads
+	// its keys, and the message under its row: an invalid combination or a
+	// note that it replaces an editor default.
+	shortcutCapture   shortcutAction
+	shortcutRecordRef ui.Handle
+	shortcutErr       string
+	shortcutWarn      string
+	shortcutWarnID    shortcutAction
 	// appIconPNG is the icon the About dialog decodes, embedded by main.
 	appIconPNG   []byte
 	fontSize     float64
@@ -339,6 +348,7 @@ func New(s settings.Settings, settingsDir string) *App {
 		pinPending:    map[string]bool{},
 		checkUpdates:  updater.CheckForUpdates,
 	}
+	a.normalizeShortcuts()
 	a.setHomeRoot(homeRoot())
 	return a
 }
@@ -670,7 +680,7 @@ func (a *App) addDocumentAtMode(paneIdx int, doc *Document, preview bool) {
 			return
 		}
 	}
-	st := &editor.State{Buffer: doc.Buffer, ReadOnly: doc.ReadOnly}
+	st := a.newEditorState(doc)
 	p.tabs = append(p.tabs, &Tab{doc: doc, state: st, temporary: preview})
 	p.active = len(p.tabs) - 1
 	a.activePane = paneIdx
@@ -697,7 +707,7 @@ func (a *App) replacePreviewTab(p *Pane, i int, doc *Document) {
 	old := p.tabs[i]
 	p.tabs[i] = &Tab{
 		doc:       doc,
-		state:     &editor.State{Buffer: doc.Buffer, ReadOnly: doc.ReadOnly},
+		state:     a.newEditorState(doc),
 		temporary: true,
 	}
 	a.forgetClosedDocument(old.doc)
@@ -1010,7 +1020,7 @@ func (a *App) copyTabIndex(srcPane, idx, dstPane int) {
 	if target < 0 {
 		dst.tabs = append(dst.tabs, &Tab{
 			doc:   tab.doc,
-			state: &editor.State{Buffer: tab.doc.Buffer, ReadOnly: tab.doc.ReadOnly},
+			state: a.newEditorState(tab.doc),
 		})
 		target = len(dst.tabs) - 1
 	}
@@ -1046,7 +1056,7 @@ func (a *App) openSplit(vertical bool) {
 			if !found {
 				a.right.tabs = append(a.right.tabs, &Tab{
 					doc:   tab.doc,
-					state: &editor.State{Buffer: tab.doc.Buffer, ReadOnly: tab.doc.ReadOnly},
+					state: a.newEditorState(tab.doc),
 				})
 				a.right.active = len(a.right.tabs) - 1
 			}
@@ -1219,8 +1229,8 @@ func (a *App) syncSoftWrapMenu() {
 
 // softWrapShortcut is the View menu's key for word wrap, as tooltips write
 // it.
-func softWrapShortcut() string {
-	return shortcutText("Alt+Z")
+func (a *App) softWrapShortcut() string {
+	return a.shortcutDisplay(shortcutSoftWrap)
 }
 
 // setThemeID switches to the theme id, saves it and redraws. An unknown id

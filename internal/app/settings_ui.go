@@ -15,6 +15,9 @@ import (
 func (a *App) openSettings() {
 	a.renameOpen = false
 	a.aboutOpen = false
+	a.endShortcutCapture()
+	a.shortcutWarn = ""
+	a.shortcutWarnID = ""
 	a.fontSize = float64(a.Settings.FontSize)
 	a.lineHeight = float64(a.Settings.LineHeight)
 	a.showSettings = true
@@ -46,6 +49,7 @@ func (a *App) fontNames() []string {
 
 func (a *App) settingsModal(c *ui.Context, t *ui.Theme) {
 	if !a.showSettings {
+		a.endShortcutCapture()
 		return
 	}
 	ui.DialogBase(c, &a.showSettings, func(backdrop, panel ui.Element) {
@@ -73,6 +77,7 @@ func (a *App) settingsModal(c *ui.Context, t *ui.Theme) {
 					a.settingsEditor(c, t)
 					a.settingsFiles(c, t)
 					a.settingsWorkspace(c, t)
+					a.settingsShortcuts(c, t)
 				})
 			})
 			ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
@@ -524,6 +529,9 @@ func (a *App) confirmRestoreDefaults() {
 }
 
 func (a *App) restoreDefaults() {
+	a.endShortcutCapture()
+	a.shortcutWarn = ""
+	a.shortcutWarnID = ""
 	a.Settings = settings.Default()
 	a.keepUnsavedChanged()
 	a.fontSize = float64(a.Settings.FontSize)
@@ -544,7 +552,7 @@ func (a *App) restoreDefaults() {
 		a.Dark = false
 	}
 	mygo.App.SetLocale("")
-	a.InstallMenu()
+	a.applyShortcuts()
 	a.updateTitle()
 	a.SetToast(locales.SettingsReset())
 	a.update()
