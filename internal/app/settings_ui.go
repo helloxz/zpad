@@ -85,6 +85,15 @@ func (a *App) settingsModal(c *ui.Context, t *ui.Theme) {
 				if ui.Button(c, locales.RestoreDefaults()).Cursor(ui.CursorPointer).Clicked() {
 					go a.confirmRestoreDefaults()
 				}
+				openConfig := ui.Button(c, locales.OpenConfigDir()).Cursor(ui.CursorPointer)
+				if a.SettingsDir == "" {
+					openConfig.Disabled(true).DimDisabled(true)
+				} else {
+					openConfig.Tooltip(a.SettingsDir)
+				}
+				if openConfig.Clicked() {
+					a.openConfigDir()
+				}
 				ui.Spacer(c)
 				if ui.Button(c, locales.Close()).Cursor(ui.CursorPointer).Clicked() {
 					a.showSettings = false
@@ -518,6 +527,21 @@ func (a *App) setLanguage(tag string) {
 	a.InstallMenu()
 	a.updateTitle()
 	a.update()
+}
+
+// openConfigFolder is mygo.Shell.OpenPath, a variable so tests can record the
+// directory without opening the file manager.
+var openConfigFolder = mygo.Shell.OpenPath
+
+// openConfigDir opens the folder that holds settings.json, the session, the
+// drafts and the log in the system file manager.
+func (a *App) openConfigDir() {
+	if a.SettingsDir == "" {
+		return
+	}
+	if err := openConfigFolder(a.SettingsDir); err != nil {
+		a.SetErrorToast(locales.OpenConfigDirFailed(), err.Error())
+	}
 }
 
 func (a *App) confirmRestoreDefaults() {

@@ -619,6 +619,7 @@ func (a *App) treePanel(c *ui.Context, t *ui.Theme, tp treePane) {
 // left edge to the right, opens the file or the folder.
 func (a *App) treeRow(c *ui.Context, t *ui.Theme, tp treePane, path string) {
 	isDir := tp.tree.IsDir(path)
+	isImage := !isDir && isImagePath(path)
 	open := tp.state.Open.Has(path)
 	row := ui.Row(c).FillWidth().Padding(t.Space(1), t.Space(2)).Gap(t.Space(1)).
 		AlignItems(ui.Center).Cursor(ui.CursorPointer)
@@ -683,8 +684,14 @@ func (a *App) treeRow(c *ui.Context, t *ui.Theme, tp treePane, path string) {
 		// keeps a file's preview tab, and leaves a folder as the first
 		// click left it rather than toggling it back. A double click that
 		// arrives as one frame of input opens the file here, where the
-		// first click had no frame of its own.
-		if !isDir {
+		// first click had no frame of its own. A picture goes to the system
+		// viewer instead: the editor keeps no image preview.
+		switch {
+		case isImage:
+			a.selectTreePath(tp, path)
+			a.openWithSystemApp(path)
+			a.update()
+		case !isDir:
 			a.pinPath(path)
 			a.OpenPaths([]string{path})
 			a.update()
@@ -694,6 +701,11 @@ func (a *App) treeRow(c *ui.Context, t *ui.Theme, tp treePane, path string) {
 		// click and the choice is made here too.
 		a.selectTreePath(tp, path)
 		a.update()
+		if isImage {
+			// A single click only selects a picture: launching an
+			// application belongs to the double click.
+			return
+		}
 		switch {
 		case !isDir:
 			a.openPreview(path)

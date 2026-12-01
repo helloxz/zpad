@@ -336,6 +336,16 @@ func (msgs Messages) OpenInBrowserFailed() string {
 	return Catalog.Format(msgs.locale, "openInBrowserFailed", nil)
 }
 
+// OpenWithSystemFailed says "Could not open with the default app"
+// in the language the app shows.
+func OpenWithSystemFailed() string { return In(i18n.Locale()).OpenWithSystemFailed() }
+
+// OpenWithSystemFailed says "Could not open with the default app"
+// in the language of msgs.
+func (msgs Messages) OpenWithSystemFailed() string {
+	return Catalog.Format(msgs.locale, "openWithSystemFailed", nil)
+}
+
 // PreviewMarkdown says "Preview Markdown"
 // in the language the app shows.
 func PreviewMarkdown() string { return In(i18n.Locale()).PreviewMarkdown() }
@@ -2306,6 +2316,26 @@ func SettingsReset() string { return In(i18n.Locale()).SettingsReset() }
 // in the language of msgs.
 func (msgs Messages) SettingsReset() string {
 	return Catalog.Format(msgs.locale, "settingsReset", nil)
+}
+
+// OpenConfigDir says "Open Config Folder"
+// in the language the app shows.
+func OpenConfigDir() string { return In(i18n.Locale()).OpenConfigDir() }
+
+// OpenConfigDir says "Open Config Folder"
+// in the language of msgs.
+func (msgs Messages) OpenConfigDir() string {
+	return Catalog.Format(msgs.locale, "openConfigDir", nil)
+}
+
+// OpenConfigDirFailed says "Could not open the config folder"
+// in the language the app shows.
+func OpenConfigDirFailed() string { return In(i18n.Locale()).OpenConfigDirFailed() }
+
+// OpenConfigDirFailed says "Could not open the config folder"
+// in the language of msgs.
+func (msgs Messages) OpenConfigDirFailed() string {
+	return Catalog.Format(msgs.locale, "openConfigDirFailed", nil)
 }
 
 // Explorer says "Explorer"

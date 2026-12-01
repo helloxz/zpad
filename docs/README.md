@@ -121,6 +121,8 @@ ZPad 是一个基于 [MyGo](https://mygo.run/) 原生 UI 的轻量级文本 / �
 | 2026-11-30 | 侧栏宽度：默认 240 DIP，可拖范围 180–360，加载与拖动统一夹取，双击分隔条回到 240；再次拖到边界不会反复写盘。宽度不足时顶部三个标签按当前语言实测宽度自动收成图标（文件 / 工作区 / 目录），悬停显示名称与路径，字号仍为 12；侧栏根目录名与树行名称过长时中间省略。未发布。 |
 | 2026-11-30 | 侧栏默认宽度修复：240 DIP 时不再折叠成图标。GitHub Actions 的 Linux 字体（DejaVu Sans）比 macOS 的 SF Pro 宽约 7 DIP，原来的判断只留 18 DIP 余量，默认宽度刚好越过阈值，导致 `TestSidebarTabsCollapseToIconsWhenNarrow` 在 Linux 失败。`sidebarTabsFitText` 现在对 `>= DefaultSidebarWidth` 直接返回文字，低于默认宽度才按实测折叠；`sidebarTabsSlack` 只作用于更窄的宽度，测试与文档默认值不变。未发布。 |
 | 2026-12-01 | 匿名使用统计：启动后检查，距上次成功满 12 小时才上报；`internal/stats` 单 goroutine、独立 HTTP client、20s 超时、失败 5s 重试一次，所有错误只写日志，不影响编辑、保存与退出。只发送 `product_id`、版本、系统及版本、架构和随机 UUID v4 安装 ID；`stats.json` 保存安装 ID 与门控状态，关闭统计后取消在途请求并保留该文件。设置 → 隐私可关闭；`DO_NOT_TRACK=1` / `ZPAD_STATS=off` 同样停用。未发布。 |
+| 2026-12-01 | 打开配置目录：设置窗口底部「恢复默认」右侧新增「打开配置目录」，用系统文件管理器打开 `mygo.PathUserData`（macOS `~/Library/Application Support/ZPad`，内含 `settings.json`、会话、草稿、片段、日志），tooltip 显示完整路径；`SettingsDir` 为空时按钮置灰，打开失败弹错误 toast。`openConfigFolder` 与 `mygo.Shell.OpenPath` 分开以便 `ui.Tester` 断言；文案进两份 catalog。未发布。 |
+| 2026-12-01 | 图片外部打开：工作区与目录树中双击图片（png / jpg / jpeg / gif / webp / bmp / tif / tiff / ico / avif / heic / heif）交给系统默认查看器，单击只选中，不启动应用；ZPad 只传路径，不读图片字节、不解码，内存不增加。SVG 仍按文本编辑，拖入、打开对话框与命令行保持原行为。系统没有默认应用时弹错误 toast。 |
 
 ## 环境
 
