@@ -12,6 +12,7 @@ notes:
   - text: "仍提示「已损坏」或「无法验证开发者」：安装包没有 Apple 开发者签名，需要手动去掉隔离属性。装在 /Applications 时一般要加 sudo。"
     code: "sudo xattr -dr com.apple.quarantine /Applications/ZPad.app"
   - text: "Windows 会提示「未知发布者」：点「更多信息」→「仍要运行」。"
+  - text: "Windows 便携版（zip）把设置、会话和草稿存在 ZPad.exe 同级的 zpad-data 文件夹：整个文件夹拷走即可带走，删掉文件夹即清理干净。"
   - text: "Linux 的 deb / rpm 装到 /opt，由包管理器更新，不参与应用内自更新；其他发行版可以用 Releases 里的 tar.gz 压缩包。"
   - text: "想用应用内自更新，就用 install.sh 装到 ~/.local："
     code: "curl -fsSL https://github.com/helloxz/zpad/releases/latest/download/install.sh | sh"

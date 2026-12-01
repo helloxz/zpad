@@ -12,6 +12,7 @@ notes:
   - text: "If it still says the app is damaged or cannot be verified, the installer is not signed by Apple, so remove the quarantine flag by hand. Installing in /Applications usually needs sudo."
     code: "sudo xattr -dr com.apple.quarantine /Applications/ZPad.app"
   - text: "On Windows, SmartScreen warns about an unknown publisher: More info → Run anyway."
+  - text: "The Windows portable zip keeps settings, session and drafts in a zpad-data folder beside ZPad.exe: move the whole folder to take them along, delete it to leave nothing behind."
   - text: "On Linux the deb and rpm install into /opt and update through the package manager, not the app itself; other distributions can use the tar.gz from the release."
   - text: "To get in-app updates, install with install.sh into ~/.local:"
     code: "curl -fsSL https://github.com/helloxz/zpad/releases/latest/download/install.sh | sh"

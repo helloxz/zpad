@@ -32,6 +32,8 @@ Windows  %AppData%\ZPad\drafts\
 Linux    ~/.config/ZPad/drafts/          # $XDG_CONFIG_HOME
 ```
 
+Windows 便携版（便携 zip）的用户数据目录是 `ZPad.exe` 同级的 `zpad-data`，草稿在 `zpad-data\drafts\`，见 [16-portable-data.md](./16-portable-data.md)。
+
 （`go tool mygo dev` 使用 `ZPad Dev`，与正式版分开。）
 
 ```

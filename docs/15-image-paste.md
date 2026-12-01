@@ -65,7 +65,7 @@ Markdown 写作经常要贴截图。此前在 ZPad 里粘贴截图没有任何�
 | 自定义目录 | 用户选择的目录 | 绝对路径 |
 | 文档目录 + 未保存文档 | 回落到 ZPad 图片目录 | 绝对路径 |
 
-- 用户数据目录来自 `mygo.App.Path(mygo.PathUserData)`：macOS 是 `~/Library/Application Support/ZPad`，Windows 是 `%AppData%\ZPad`，Linux 是 `~/.config/ZPad`。
+- 用户数据目录来自 `mygo.App.Path(mygo.PathUserData)`：macOS 是 `~/Library/Application Support/ZPad`，Windows 是 `%AppData%\ZPad`，Linux 是 `~/.config/ZPad`；Windows 便携版是 `ZPad.exe` 同级的 `zpad-data`（见 [16-portable-data.md](./16-portable-data.md)）。
 - 文件名 `20261201-153012-a1b2.png`：时间 + 4 位随机；写前查重，撞名换一个。
 - 目录 `0755`，文件 `0644`，走 `internal/atomicfile`。
 - 链接里的空格、`(`、`)`、`<`、`>`、`#`、`?`、`%`、`\` 统一百分号转义。预览读取前会 `PathUnescape`，所以本地图片能正常显示。

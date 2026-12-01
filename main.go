@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"os"
 	"runtime"
@@ -12,6 +13,7 @@ import (
 	"github.com/egoist/mygo/plugins/updater/native"
 	"github.com/egoist/mygo/ui"
 	"github.com/helloxz/zpad/internal/app"
+	"github.com/helloxz/zpad/internal/datadir"
 	"github.com/helloxz/zpad/internal/settings"
 	"github.com/helloxz/zpad/locales"
 )
@@ -35,14 +37,35 @@ func main() {
 	// icon comes from the binary, as the resources carry no icon.png.
 	mygo.Use(native.New(updater.Options{Icon: appIconPNG}))
 
-	dir, err := mygo.App.Path(mygo.PathUserData)
-	if err != nil {
-		log.Fatal(err)
+	// A Windows copy that the installer did not put here keeps its data in
+	// zpad-data beside the executable, so that the folder travels with it;
+	// an installed copy, the other platforms and development builds keep
+	// the user data folder mygo gives.
+	dir, note := datadir.Resolve(mygo.IsDev())
+	if dir != "" {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			note = fmt.Sprintf("data dir %s: %v; using the user data folder", dir, err)
+			dir = ""
+		} else {
+			// mygo keeps the window's state and the recent documents under
+			// PathUserData too, so the whole data folder moves with it.
+			mygo.App.SetPath(mygo.PathUserData, dir)
+		}
+	}
+	if dir == "" {
+		var err error
+		dir, err = mygo.App.Path(mygo.PathUserData)
+		if err != nil {
+			log.Fatal(err)
+		}
 	}
 
 	// The log carries what mygo says of the renderer, which a Windows build
 	// without a console would lose, and what the app did with big files.
 	logPath := app.SetupLogging(dir)
+	if note != "" {
+		log.Print(note)
+	}
 
 	s, err := settings.Load(dir)
 	a := app.New(s, dir)

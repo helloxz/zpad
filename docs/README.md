@@ -25,6 +25,7 @@ ZPad 是一个基于 [MyGo](https://mygo.run/) 原生 UI 的轻量级文本 / �
 | [13-text-compare.md](./13-text-compare.md) | 文本对比：入口、A/B 选择、快照、上限与 MyGo DiffView |
 | [14-keyboard-shortcuts.md](./14-keyboard-shortcuts.md) | 自定义快捷键：8 个动作、录制、校验、冲突与恢复默认 |
 | [15-image-paste.md](./15-image-paste.md) | 粘贴图片：本地目录 / ImgURL、占位符、链接形态与设置对话框 |
+| [16-portable-data.md](./16-portable-data.md) | Windows 便携版数据目录：判定、`zpad-data`、回退与更新关系 |
 
 ## 里程碑总览
 
@@ -124,6 +125,7 @@ ZPad 是一个基于 [MyGo](https://mygo.run/) 原生 UI 的轻量级文本 / �
 | 2026-12-01 | 匿名使用统计：启动后检查，距上次成功满 12 小时才上报；`internal/stats` 单 goroutine、独立 HTTP client、20s 超时、失败 5s 重试一次，所有错误只写日志，不影响编辑、保存与退出。只发送 `product_id`、版本、系统及版本、架构和随机 UUID v4 安装 ID；`stats.json` 保存安装 ID 与门控状态，关闭统计后取消在途请求并保留该文件。设置 → 隐私可关闭；`DO_NOT_TRACK=1` / `ZPAD_STATS=off` 同样停用。未发布。 |
 | 2026-12-01 | 打开配置目录：设置窗口底部「恢复默认」右侧新增「打开配置目录」，用系统文件管理器打开 `mygo.PathUserData`（macOS `~/Library/Application Support/ZPad`，内含 `settings.json`、会话、草稿、片段、日志），tooltip 显示完整路径；`SettingsDir` 为空时按钮置灰，打开失败弹错误 toast。`openConfigFolder` 与 `mygo.Shell.OpenPath` 分开以便 `ui.Tester` 断言；文案进两份 catalog。未发布。 |
 | 2026-12-01 | 图片外部打开：工作区与目录树中双击图片（png / jpg / jpeg / gif / webp / bmp / tif / tiff / ico / avif / heic / heif）交给系统默认查看器，单击只选中，不启动应用；ZPad 只传路径，不读图片字节、不解码，内存不增加。SVG 仍按文本编辑，拖入、打开对话框与命令行保持原行为。系统没有默认应用时弹错误 toast。 |
+| 2026-12-01 | Windows 便携版数据目录：便携 zip 不再把设置留在 `%AppData%\ZPad`，而在 exe 同级创建 `zpad-data`，放 `settings.json`、会话、草稿、片段、统计 ID、日志和 mygo 的窗口状态 / 最近文件。判定读 `HKCU` 卸载项的 `InstallLocation` 是否等于 exe 所在目录，键不存在或指向别处才算便携版，读失败按安装版处理；目录不可写（`Program Files`、只读 U 盘、受控文件夹）回退 `%AppData%` 并写日志。安装版、macOS、Linux 与 dev 构建不变，`ZPAD_DATA_DIR` 可覆盖，不做老数据迁移。详见 [16-portable-data.md](./16-portable-data.md)。未发布。 |
 
 ## 环境
 

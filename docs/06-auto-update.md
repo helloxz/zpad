@@ -53,7 +53,7 @@ GitHub Releases：`updates.github = "helloxz/zpad"`，默认 `tagPrefix` 为 `v`
 | --- | --- |
 | `zpad-0.3.2-arm64.dmg`、`zpad-0.3.2-amd64.dmg` | `mygo build` 默认命名，CI 不改名 |
 | `zpad-setup-0.3.2-amd64.exe` | `mygo build` 默认命名 |
-| `zpad-0.3.2-windows-amd64-portable.zip` | CI 额外打的 Windows 绿色版，唯一非 MyGo 产物；文件平铺在压缩包根目录，解压即得 `ZPad.exe` |
+| `zpad-0.3.2-windows-amd64-portable.zip` | CI 额外打的 Windows 绿色版，唯一非 MyGo 产物；文件平铺在压缩包根目录，解压即得 `ZPad.exe`；数据在 exe 同级的 `zpad-data`，见 [16-portable-data.md](./16-portable-data.md) |
 | `zpad-0.3.2-darwin-arm64.tar.gz` | 不可改名：manifest 里写死了 URL |
 | `zpad_<版本>_amd64.deb`、`zpad-<版本>-1.x86_64.rpm` | Linux 软件包，`linux.formats` 决定写哪些 |
 | `zpad-<版本>-linux-amd64.tar.gz` | Linux 通用包，`install.sh` 装的就是它，不可改名 |
