@@ -316,6 +316,16 @@ func (msgs Messages) RevealInFileManager() string {
 	return Catalog.Format(msgs.locale, "revealInFileManager", nil)
 }
 
+// OpenInFileManager says "Open in File Manager"
+// in the language the app shows.
+func OpenInFileManager() string { return In(i18n.Locale()).OpenInFileManager() }
+
+// OpenInFileManager says "Open in File Manager"
+// in the language of msgs.
+func (msgs Messages) OpenInFileManager() string {
+	return Catalog.Format(msgs.locale, "openInFileManager", nil)
+}
+
 // OpenInBrowser says "Open in Browser"
 // in the language the app shows.
 func OpenInBrowser() string { return In(i18n.Locale()).OpenInBrowser() }
@@ -2436,6 +2446,16 @@ func Rename() string { return In(i18n.Locale()).Rename() }
 // in the language of msgs.
 func (msgs Messages) Rename() string {
 	return Catalog.Format(msgs.locale, "rename", nil)
+}
+
+// RenameFile says "Rename File"
+// in the language the app shows.
+func RenameFile() string { return In(i18n.Locale()).RenameFile() }
+
+// RenameFile says "Rename File"
+// in the language of msgs.
+func (msgs Messages) RenameFile() string {
+	return Catalog.Format(msgs.locale, "renameFile", nil)
 }
 
 // RenameLabel says "New Name"

@@ -340,6 +340,29 @@ type closeRequest struct {
 - 顺手修复：`setWorkspace` 与 `closeWorkspace` 补调 `updateTitle()`，没有活动标签时窗口标题不再停留在旧工作区名 / 关闭后仍显示工作区名。
 - 测试：更新 `TestSidebarMenuByTab` 的菜单期望；`TestCloseWorkspaceMenu` 继续覆盖没有工作区时该两项都不出现。
 
+### 后续增强：标签右键重命名文件（2026-12-01）
+
+按用户反馈「标签右键菜单希望支持重命名，但只对已保存过的文件开放」补上：
+
+- `tabContextMenu` 在 `doc.Path != ""` 的文件操作区新增「重命名文件」/ `Rename File`，复用现有的 `beginRename` → `applyRename` → `finishRename` 流程，没有新增文件操作逻辑。未命名标签的 `Path` 为空，自然不显示该项。
+- 只改同一目录下的文件名，不支持输入 `/` 移动位置（`checkName` 原有约束）。
+- 复用流程已覆盖这些收尾：更新打开标签的路径与 ID、按新扩展名重设语言、退出不再适用的 Markdown 预览、草稿索引跟着新路径走、刷新两棵树与选中、保存会话和窗口标题；目标名已存在或已在其他标签打开时提示「已存在」。
+- 新增文案 `renameFile`（`重命名文件` / `Rename File`），与目录树、侧栏里的「重命名」区分，避免被理解成改标签显示名。
+- 测试：`TestTabMenuRenamesSavedFileOnly` 覆盖已保存标签显示该项并能改名（磁盘文件、`doc.Path`、`doc.Name()` 同步）以及未命名标签不显示该项。
+
+### 后续增强：侧栏右键交给文件管理器（2026-12-01）
+
+按用户反馈「右键文件夹希望用文件管理器打开这个目录，文件也要能打开所在目录」补上：
+
+- 文件夹行：菜单在新建一组之后新增「在文件管理器中打开」/ `Open in File Manager`，走 `openWithSystemApp(path)` → `mygo.Shell.OpenPath`，Finder / 资源管理器 / Linux 文件管理器直接进入该目录。失败沿用已有的「无法用默认应用打开」错误 toast。
+- 文件行与「打开的文件」列表：新增「在文件管理器中显示」，与标签右键、状态栏按钮同一个 `showItemInFolder`（`mygo.Shell.ShowItemInFolder`），打开所在目录并选中文件。
+- 新助手 `revealDocumentPath(path)`；`revealDocument` 改为nil 判断后转调它，树行不需要为菜单造临时 `Document`。
+- 树行菜单的重排：文件夹行原来的「作为工作区打开」（仅目录树）跟随「在文件管理器中打开」，两者同属打开一组；文件行的「在文件管理器中显示」紧跟「在副窗口打开」。
+- 未命名的「打开的文件」行没有路径，原有的 `doc.Path != ""` 判断已让它整行没有菜单，不另加禁用态。
+- 树空白处菜单（新建到根目录）不加这一项，按需求只覆盖行。
+- 新增文案 `openInFileManager`；文件沿用已有 `revealInFileManager`，没有新增平台代码。
+- 测试：`TestWorkspaceFolderMenuOpensInFileManager`、`TestWorkspaceFileMenuRevealsInFileManager`、`TestHomeFolderMenuOpensInFileManager`、`TestOpenFilesMenuRevealsInFileManager` 覆盖三处入口，`TestFolderMenuOpenFailureToasts` 覆盖打开失败的错误 toast。
+
 ## 9. 签收
 | 项目 | 内容 |
 | --- | --- |

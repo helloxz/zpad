@@ -426,10 +426,20 @@ func (a *App) canRevealActive() bool {
 // Explorer select it, and other systems open its folder. An untitled
 // document has no file to show.
 func (a *App) revealDocument(doc *Document) {
-	if doc == nil || doc.Path == "" {
+	if doc == nil {
 		return
 	}
-	showItemInFolder(doc.Path)
+	a.revealDocumentPath(doc.Path)
+}
+
+// revealDocumentPath shows path in the system file manager, for a sidebar
+// row that names a file without holding a Document of its own. An empty
+// path has nothing to show.
+func (a *App) revealDocumentPath(path string) {
+	if path == "" {
+		return
+	}
+	showItemInFolder(path)
 }
 
 // ShowActiveInFileManager reveals the active file in the system file

@@ -444,6 +444,9 @@ func (a *App) openFileRow(c *ui.Context, t, tree *ui.Theme, doc *Document, activ
 			if m.Item(locales.OpenInOtherPane()).Chosen() {
 				a.openInOtherPane(doc.Path)
 			}
+			if m.Item(locales.RevealInFileManager()).Chosen() {
+				a.revealDocumentPath(doc.Path)
+			}
 			if m.Item(locales.Rename()).Chosen() {
 				a.beginRename(doc.Path)
 			}
@@ -660,15 +663,23 @@ func (a *App) treeRow(c *ui.Context, t *ui.Theme, tp treePane, path string) {
 			if m.Item(locales.NewFolder()).Chosen() {
 				a.beginCreate(path, true)
 			}
+			m.Separator()
+			if m.Item(locales.OpenInFileManager()).Chosen() {
+				a.openWithSystemApp(path)
+			}
 			if tp.home {
-				m.Separator()
 				if m.Item(locales.OpenAsWorkspace()).Chosen() {
 					a.setWorkspace(path)
 				}
 			}
 			m.Separator()
-		} else if m.Item(locales.OpenInOtherPane()).Chosen() {
-			a.openInOtherPane(path)
+		} else {
+			if m.Item(locales.OpenInOtherPane()).Chosen() {
+				a.openInOtherPane(path)
+			}
+			if m.Item(locales.RevealInFileManager()).Chosen() {
+				a.revealDocumentPath(path)
+			}
 		}
 		if m.Item(locales.Rename()).Chosen() {
 			a.beginRename(path)
@@ -1166,7 +1177,8 @@ func (a *App) tabItem(c *ui.Context, t *ui.Theme, paneIdx int, p *Pane, i int, t
 }
 
 // tabContextMenu fills a tab's context menu: closing it or the tabs
-// beside it, and moving or copying it to the other pane.
+// beside it, moving or copying it to the other pane, and the file
+// operations of a tab that has a path.
 func (a *App) tabContextMenu(m *ui.Menu, paneIdx, i int) {
 	p := a.pane(paneIdx)
 	if i < 0 || i >= len(p.tabs) {
@@ -1213,6 +1225,9 @@ func (a *App) tabContextMenu(m *ui.Menu, paneIdx, i int) {
 	}
 	if tab.doc.Path != "" {
 		m.Separator()
+		if m.Item(locales.RenameFile()).Chosen() {
+			a.beginRename(tab.doc.Path)
+		}
 		if m.Item(locales.RevealInFileManager()).Chosen() {
 			a.revealDocument(tab.doc)
 		}

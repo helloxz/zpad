@@ -38,7 +38,8 @@ func isImagePath(path string) bool {
 }
 
 // openWithSystemApp opens path in the system's default viewer, telling in a
-// toast when the system has no application for it.
+// toast when the system has no application for it. A directory's default
+// viewer is the file manager, so this also opens a folder in it.
 func (a *App) openWithSystemApp(path string) {
 	if err := openWithSystem(path); err != nil {
 		a.SetErrorToast(locales.OpenWithSystemFailed(), err.Error())

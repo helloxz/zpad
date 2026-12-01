@@ -1,6 +1,8 @@
 package app
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -228,6 +230,54 @@ func TestDirtyTabDocsCountsEachDocumentOnce(t *testing.T) {
 	docs := dirtyTabDocs([]*Tab{a.left.tabs[0], a.right.tabs[0]})
 	if len(docs) != 1 || docs[0] != doc {
 		t.Fatalf("dirty docs %d, want the shared document once", len(docs))
+	}
+}
+
+// The tab menu renames the file behind a tab that has a path, and shows no
+// such entry for an untitled tab.
+func TestTabMenuRenamesSavedFileOnly(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "notes.md")
+	if err := os.WriteFile(path, []byte("# hi"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a := New(settings.Default(), t.TempDir())
+	a.addDocument(docAt(path, "# hi"))
+	a.NewFile()
+	tt := ui.NewTester(a.View, 900, 600)
+	tt.Frame()
+
+	if err := tt.RightClick("notes.md"); err != nil {
+		t.Fatal(err)
+	}
+	if !menuHas(tt.Menu(), locales.RenameFile()) {
+		t.Fatalf("tab menu %q does not show %q", tt.Menu(), locales.RenameFile())
+	}
+	if err := tt.ChooseMenuItem(locales.RenameFile()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !a.renameOpen || a.renamePath != path || a.renameValue != "notes.md" {
+		t.Fatalf("rename dialog %v, path %q, value %q", a.renameOpen, a.renamePath, a.renameValue)
+	}
+
+	a.renameValue = "renamed.md"
+	a.applyRename()
+	tt.Frame()
+	newPath := filepath.Join(dir, "renamed.md")
+	if _, err := os.Stat(newPath); err != nil {
+		t.Fatalf("renamed file: %v", err)
+	}
+	doc := a.left.tabs[0].doc
+	if doc.Path != newPath || doc.Name() != "renamed.md" {
+		t.Fatalf("document path %q, name %q after the rename", doc.Path, doc.Name())
+	}
+
+	if err := tt.RightClick(a.left.tabs[1].doc.Name()); err != nil {
+		t.Fatal(err)
+	}
+	if menuHas(tt.Menu(), locales.RenameFile()) {
+		t.Fatalf("untitled tab menu %q shows %q", tt.Menu(), locales.RenameFile())
 	}
 }
 
