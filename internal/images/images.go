@@ -33,6 +33,11 @@ const (
 // documentDir is the subfolder pictures take beside a document.
 const documentDir = "images"
 
+// now is when a save happens, a variable so tests can pin the month. A save
+// reads it once, so the folder and the file name always agree across a
+// month's or a year's last moment.
+var now = time.Now
+
 // accepted reports the picture extensions a paste takes. SVG is left out:
 // the preview can show one, but a pasted picture is stored as the file a
 // Markdown reader expects, and SVG is not what a screenshot or a photo is.
@@ -100,14 +105,17 @@ func (s Store) Target(docPath string) (dir string, relative bool) {
 	return filepath.Join(s.AppDir, documentDir), false
 }
 
-// Save writes data as a new picture for the document at docPath and returns
-// the Markdown destination that points at it and its path on disk.
+// Save writes data as a new picture for the document at docPath, under the
+// year and month of the save, and returns the Markdown destination that
+// points at it and its path on disk.
 func (s Store) Save(docPath string, data []byte, ext string) (dest, path string, err error) {
-	dir, relative := s.Target(docPath)
+	base, relative := s.Target(docPath)
+	at := now()
+	dir := monthDir(base, at)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", "", err
 	}
-	name, err := uniqueName(dir, ext)
+	name, err := uniqueName(dir, at, ext)
 	if err != nil {
 		return "", "", err
 	}
@@ -122,9 +130,15 @@ func (s Store) Save(docPath string, data []byte, ext string) (dest, path string,
 	return Destination(path, linkDir, relative), path, nil
 }
 
+// monthDir is the folder a picture saved at t goes to, under base.
+func monthDir(base string, t time.Time) string {
+	return filepath.Join(base, t.Format("2006"), t.Format("01"))
+}
+
 // uniqueName returns a name for a new picture of ext that no file in dir
-// takes yet: the time and a little randomness keep a burst of pastes apart.
-func uniqueName(dir, ext string) (string, error) {
+// takes yet: the day, the time and a little randomness keep a burst of
+// pastes apart, and the folder says which month the day belongs to.
+func uniqueName(dir string, at time.Time, ext string) (string, error) {
 	if ext == "" {
 		ext = ".png"
 	}
@@ -133,8 +147,7 @@ func uniqueName(dir, ext string) (string, error) {
 		if _, err := rand.Read(b[:]); err != nil {
 			return "", err
 		}
-		name := time.Now().Format("20060102-150405") + "-" +
-			hex.EncodeToString(b[:]) + ext
+		name := at.Format("02-150405") + "-" + hex.EncodeToString(b[:]) + ext
 		if _, err := os.Stat(filepath.Join(dir, name)); errors.Is(err, os.ErrNotExist) {
 			return name, nil
 		}
@@ -176,12 +189,14 @@ func Escape(path string) string {
 // SampleDestination is what Destination returns for a sample picture, as
 // the settings dialog shows it before a picture is pasted.
 func (s Store) SampleDestination(docPath string) string {
+	at := now()
 	dir, relative := s.Target(docPath)
 	linkDir := ""
 	if docPath != "" {
 		linkDir = filepath.Dir(docPath)
 	}
-	return Destination(filepath.Join(dir, "20260101-120000-abcd.png"), linkDir, relative)
+	sample := filepath.Join(monthDir(dir, at), at.Format("02")+"-120000-abcd.png")
+	return Destination(sample, linkDir, relative)
 }
 
 // Folder returns the folder local pictures go to for the document at

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -72,6 +73,27 @@ func waitImageText(t *testing.T, a *App, tt *ui.Tester, tab *Tab, want func(stri
 	}
 }
 
+// imageFiles lists the pictures under root, month folders and all.
+func imageFiles(t *testing.T, root string) []string {
+	t.Helper()
+	var files []string
+	err := filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		if !info.IsDir() {
+			files = append(files, path)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return files
+}
+
+var pastedNamePattern = regexp.MustCompile(`^\d{4}/\d{2}/\d{2}-\d{6}-[0-9a-f]{4}\.png$`)
+
 func TestPasteImageSavesInZPadsFolder(t *testing.T) {
 	a, tt, tab := newImageTestApp(t, "notes.md")
 	data := testPNG(t, 4, 4)
@@ -81,17 +103,21 @@ func TestPasteImageSavesInZPadsFolder(t *testing.T) {
 		return strings.Contains(s, "![](")
 	})
 	folder := filepath.Join(a.SettingsDir, "images")
-	if !strings.Contains(text, filepath.ToSlash(folder)) {
-		t.Fatalf("buffer %q does not link to %q", text, folder)
+	files := imageFiles(t, folder)
+	if len(files) != 1 {
+		t.Fatalf("%d pictures saved, want 1", len(files))
 	}
-	entries, err := os.ReadDir(folder)
+	rel, err := filepath.Rel(folder, files[0])
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(entries) != 1 {
-		t.Fatalf("%d pictures saved, want 1", len(entries))
+	if !pastedNamePattern.MatchString(filepath.ToSlash(rel)) {
+		t.Fatalf("saved %q, want YYYY/MM/DD-HHMMSS-xxxx.png", rel)
 	}
-	saved, err := os.ReadFile(filepath.Join(folder, entries[0].Name()))
+	if !strings.Contains(text, "![]("+images.Escape(filepath.ToSlash(files[0]))+")") {
+		t.Fatalf("buffer %q does not link to %q", text, files[0])
+	}
+	saved, err := os.ReadFile(files[0])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,11 +141,19 @@ func TestPasteImageBesideTheDocument(t *testing.T) {
 		return strings.Contains(s, "![](images/")
 	})
 	folder := filepath.Join(filepath.Dir(tab.doc.Path), "images")
-	if _, err := os.Stat(folder); err != nil {
-		t.Fatalf("no images folder beside the document: %v", err)
+	files := imageFiles(t, folder)
+	if len(files) != 1 {
+		t.Fatalf("%d pictures saved beside the document, want 1", len(files))
 	}
-	if !strings.Contains(text, "![](images/") {
-		t.Fatalf("buffer %q", text)
+	rel, err := filepath.Rel(folder, files[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !pastedNamePattern.MatchString(filepath.ToSlash(rel)) {
+		t.Fatalf("saved %q, want YYYY/MM/DD-HHMMSS-xxxx.png", rel)
+	}
+	if want := "![](images/" + filepath.ToSlash(rel) + ")"; !strings.Contains(text, want) {
+		t.Fatalf("buffer %q does not link to %q", text, want)
 	}
 }
 
@@ -142,8 +176,12 @@ func TestPasteImageInUnsavedDocumentUsesZPadsFolder(t *testing.T) {
 	text := waitImageText(t, a, tt, tab, func(s string) bool {
 		return strings.Contains(s, "![](")
 	})
-	if !strings.Contains(text, filepath.ToSlash(filepath.Join(dir, "images"))) {
-		t.Fatalf("buffer %q does not link to ZPad's folder", text)
+	files := imageFiles(t, filepath.Join(dir, "images"))
+	if len(files) != 1 {
+		t.Fatalf("%d pictures saved in ZPad's folder, want 1", len(files))
+	}
+	if !strings.Contains(text, "![]("+images.Escape(filepath.ToSlash(files[0]))+")") {
+		t.Fatalf("buffer %q does not link to %q", text, files[0])
 	}
 }
 

@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestExtTakesOnlySupportedPictures(t *testing.T) {
@@ -96,22 +97,36 @@ func TestDestination(t *testing.T) {
 	}
 }
 
-var imageNamePattern = regexp.MustCompile(`^\d{8}-\d{6}-[0-9a-f]{4}\.png$`)
+var imageNamePattern = regexp.MustCompile(`^\d{2}-\d{6}-[0-9a-f]{4}\.png$`)
+
+// pinClock makes every save happen at at, so a test names the month and
+// does not depend on the day it runs.
+func pinClock(t *testing.T, at time.Time) {
+	t.Helper()
+	old := now
+	now = func() time.Time { return at }
+	t.Cleanup(func() { now = old })
+}
+
+// testTime is a December day: the folder says 2026/12 and the name 01.
+var testTime = time.Date(2026, 12, 1, 15, 30, 12, 0, time.Local)
 
 func TestSaveInZPadsFolder(t *testing.T) {
 	app := t.TempDir()
 	docDir := t.TempDir()
 	doc := filepath.Join(docDir, "post.md")
 	store := Store{AppDir: app, Mode: DirApp}
+	pinClock(t, testTime)
 
 	dest, path, err := store.Save(doc, []byte("PNGDATA"), ".png")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := filepath.Dir(path); got != filepath.Join(app, "images") {
-		t.Fatalf("saved in %q, want %q", got, filepath.Join(app, "images"))
+	if want := filepath.Join(app, "images", "2026", "12"); filepath.Dir(path) != want {
+		t.Fatalf("saved in %q, want %q", filepath.Dir(path), want)
 	}
-	if !imageNamePattern.MatchString(filepath.Base(path)) {
+	if !imageNamePattern.MatchString(filepath.Base(path)) ||
+		!strings.HasPrefix(filepath.Base(path), "01-153012-") {
 		t.Fatalf("name %q does not look like a pasted picture", filepath.Base(path))
 	}
 	if want := Escape(filepath.ToSlash(path)); dest != want {
@@ -131,15 +146,16 @@ func TestSaveBesideTheDocument(t *testing.T) {
 	docDir := t.TempDir()
 	doc := filepath.Join(docDir, "post.md")
 	store := Store{AppDir: app, Mode: DirDocument}
+	pinClock(t, testTime)
 
 	dest, path, err := store.Save(doc, []byte("x"), ".jpg")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := filepath.Dir(path); got != filepath.Join(docDir, "images") {
+	if got := filepath.Dir(path); got != filepath.Join(docDir, "images", "2026", "12") {
 		t.Fatalf("saved in %q, want the document's folder", got)
 	}
-	if got, want := dest, "images/"+filepath.Base(path); got != want {
+	if got, want := dest, "images/2026/12/"+filepath.Base(path); got != want {
 		t.Fatalf("destination %q, want %q", got, want)
 	}
 	if !strings.HasSuffix(path, ".jpg") {
@@ -150,14 +166,41 @@ func TestSaveBesideTheDocument(t *testing.T) {
 func TestSaveCustomFolder(t *testing.T) {
 	custom := filepath.Join(t.TempDir(), "pics")
 	store := Store{AppDir: t.TempDir(), Mode: DirCustom, Custom: custom}
+	pinClock(t, testTime)
 	dest, path, err := store.Save(filepath.Join(t.TempDir(), "post.md"), []byte("x"), ".png")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if filepath.Dir(path) != custom {
-		t.Fatalf("saved in %q, want %q", filepath.Dir(path), custom)
+	if got := filepath.Dir(path); got != filepath.Join(custom, "2026", "12") {
+		t.Fatalf("saved in %q, want %q", got, filepath.Join(custom, "2026", "12"))
 	}
 	if !filepath.IsAbs(dest) && !strings.HasPrefix(dest, "/") {
 		t.Fatalf("custom destination %q is not absolute", dest)
+	}
+}
+
+// The month folder and the day in the name come from one reading of the
+// clock: a save at the last moment of a month stays in that month.
+func TestSaveAtTheMonthsLastMoment(t *testing.T) {
+	pinClock(t, time.Date(2026, 12, 31, 23, 59, 59, 0, time.Local))
+	store := Store{AppDir: t.TempDir(), Mode: DirApp}
+	_, path, err := store.Save(filepath.Join(t.TempDir(), "post.md"), []byte("x"), ".png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := filepath.Join(store.AppDir, "images", "2026", "12"); filepath.Dir(path) != want {
+		t.Fatalf("saved in %q, want %q", filepath.Dir(path), want)
+	}
+	if !strings.HasPrefix(filepath.Base(path), "31-235959-") {
+		t.Fatalf("name %q, want the 31st at 23:59:59", filepath.Base(path))
+	}
+}
+
+func TestSampleDestinationUsesTheMonth(t *testing.T) {
+	pinClock(t, testTime)
+	store := Store{AppDir: t.TempDir(), Mode: DirApp}
+	dest := store.SampleDestination(filepath.Join(t.TempDir(), "post.md"))
+	if !strings.Contains(dest, "/images/2026/12/01-120000-abcd.png") {
+		t.Fatalf("sample destination %q", dest)
 	}
 }

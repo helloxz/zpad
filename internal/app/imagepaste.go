@@ -308,7 +308,7 @@ func (a *App) takeImagePaste(svc ui.Services, tab *Tab, text string) bool {
 		a.SetToast(locales.ImageTooLarge())
 		return true
 	}
-	name := "zpad-" + time.Now().Format("20060102-150405") + ".png"
+	name := "zpad-" + time.Now().Format("02-150405") + ".png"
 	return a.startImagePaste(tab, data, ".png", name)
 }
 
