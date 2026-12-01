@@ -29,6 +29,26 @@ func TestKeepUnsavedDefaultsOn(t *testing.T) {
 	}
 }
 
+// Anonymous usage statistics are on by default; a settings file written
+// before the field existed must keep that value instead of reading the
+// bool's zero value.
+func TestUsageStatsDefaultsOn(t *testing.T) {
+	if !Default().UsageStats {
+		t.Fatal("usage statistics are off by default")
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, fileName), []byte(`{"theme":"dark"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.UsageStats {
+		t.Fatal("an older settings file turned usage statistics off")
+	}
+}
+
 // Vim mode is experimental: a first launch and an upgrade leave it off.
 func TestVimModeDefaultsOff(t *testing.T) {
 	if Default().VimMode {
@@ -66,6 +86,7 @@ func TestRoundTrip(t *testing.T) {
 	want.RestoreSession = false
 	want.ConfirmClose = false
 	want.KeepUnsaved = true
+	want.UsageStats = false
 
 	if err := Save(dir, want); err != nil {
 		t.Fatal(err)

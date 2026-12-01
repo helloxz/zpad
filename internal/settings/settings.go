@@ -80,6 +80,11 @@ type Settings struct {
 	// of asking to save it when the window closes or the app quits.
 	KeepUnsaved bool `json:"keepUnsaved"`
 
+	// UsageStats sends anonymous installation and platform statistics:
+	// version, OS, architecture and a random install id. It never sends a
+	// file name, path or content. Turning it off stops all uploads.
+	UsageStats bool `json:"usageStats"`
+
 	// Shortcuts overrides the keys of the app's common actions, keyed by
 	// action id: "markdownPreview" and the like. A missing action keeps its
 	// default; an empty string gives it no key.
@@ -116,6 +121,7 @@ func Default() Settings {
 		ConfirmClose:   true,
 		PreviewTabs:    true,
 		KeepUnsaved:    true,
+		UsageStats:     true,
 	}
 }
 

@@ -77,6 +77,7 @@ func (a *App) settingsModal(c *ui.Context, t *ui.Theme) {
 					a.settingsEditor(c, t)
 					a.settingsFiles(c, t)
 					a.settingsWorkspace(c, t)
+					a.settingsPrivacy(c, t)
 					a.settingsShortcuts(c, t)
 				})
 			})
@@ -388,6 +389,13 @@ func (a *App) settingsWorkspace(c *ui.Context, t *ui.Theme) {
 	})
 }
 
+func (a *App) settingsPrivacy(c *ui.Context, t *ui.Theme) {
+	a.settingsSection(c, t, iconInfo, locales.PrivacySection(), func() {
+		a.switchSettingAction(c, t, locales.UsageStats(), locales.UsageStatsDescription(),
+			&a.Settings.UsageStats, true, false, a.syncStats)
+	})
+}
+
 // selectSetting draws a drop-down whose options show the pointing hand,
 // which MyGo's Select does not style, and applies a new choice.
 func (a *App) selectSetting(c *ui.Context, t *ui.Theme, label, current string, options []string, apply func(string), parts ...func(string) (string, string)) {
@@ -533,6 +541,7 @@ func (a *App) restoreDefaults() {
 	a.shortcutWarn = ""
 	a.shortcutWarnID = ""
 	a.Settings = settings.Default()
+	a.syncStats()
 	a.keepUnsavedChanged()
 	a.fontSize = float64(a.Settings.FontSize)
 	a.lineHeight = float64(a.Settings.LineHeight)

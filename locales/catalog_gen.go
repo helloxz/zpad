@@ -2068,6 +2068,36 @@ func (msgs Messages) KeepUnsavedDescription() string {
 	return Catalog.Format(msgs.locale, "keepUnsavedDescription", nil)
 }
 
+// PrivacySection says "Privacy"
+// in the language the app shows.
+func PrivacySection() string { return In(i18n.Locale()).PrivacySection() }
+
+// PrivacySection says "Privacy"
+// in the language of msgs.
+func (msgs Messages) PrivacySection() string {
+	return Catalog.Format(msgs.locale, "privacySection", nil)
+}
+
+// UsageStats says "Anonymous Usage Stats"
+// in the language the app shows.
+func UsageStats() string { return In(i18n.Locale()).UsageStats() }
+
+// UsageStats says "Anonymous Usage Stats"
+// in the language of msgs.
+func (msgs Messages) UsageStats() string {
+	return Catalog.Format(msgs.locale, "usageStats", nil)
+}
+
+// UsageStatsDescription says "Once enabled, ZPad reports the app version, operating system version and architecture, only to estimate installation …"
+// in the language the app shows.
+func UsageStatsDescription() string { return In(i18n.Locale()).UsageStatsDescription() }
+
+// UsageStatsDescription says "Once enabled, ZPad reports the app version, operating system version and architecture, only to estimate installation …"
+// in the language of msgs.
+func (msgs Messages) UsageStatsDescription() string {
+	return Catalog.Format(msgs.locale, "usageStatsDescription", nil)
+}
+
 // ShortcutsSection says "Keyboard Shortcuts"
 // in the language the app shows.
 func ShortcutsSection() string { return In(i18n.Locale()).ShortcutsSection() }

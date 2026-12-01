@@ -20,6 +20,7 @@ import (
 	"github.com/helloxz/zpad/internal/files"
 	"github.com/helloxz/zpad/internal/settings"
 	"github.com/helloxz/zpad/internal/snippets"
+	"github.com/helloxz/zpad/internal/stats"
 	"github.com/helloxz/zpad/internal/theme"
 	"github.com/helloxz/zpad/internal/vim"
 	"github.com/helloxz/zpad/locales"
@@ -142,6 +143,11 @@ type App struct {
 	// It is a field because updater.CheckForUpdates panics when the plugin
 	// is not registered, as in the view tests.
 	checkUpdates func()
+
+	// usageStats reports anonymous installation statistics in the
+	// background. It is created after the window is ready and never touches
+	// the view; a failure only writes to the log.
+	usageStats *stats.Reporter
 
 	root           string
 	tree           *files.Tree
