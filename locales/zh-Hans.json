@@ -467,5 +467,64 @@
         "example": "1 MB / 2 万行"
       }
     }
-  }
+  },
+  "imageSettings": "图片与上传",
+  "imageSettingsEllipsis": "图片与上传…",
+  "imagePasteLabel": "粘贴图片",
+  "imagePasteDescription": "在 Markdown 中粘贴截图或图片文件时自动插入图片链接。默认开启，图片保存在本机。",
+  "imageStoreLabel": "存储方式",
+  "imageStoreLocal": "本地文件",
+  "imageStoreImgurl": "ImgURL 图床",
+  "imageDirLabel": "目录",
+  "imageDirApp": "ZPad 图片目录",
+  "imageDirDocument": "文档目录下的 images",
+  "imageDirCustom": "自定义目录…",
+  "imageDirFolderLabel": "文件夹",
+  "imageDirNone": "尚未选择文件夹",
+  "imageDirChoose": "选择…",
+  "imageDirChooseTitle": "选择图片目录",
+  "imageDirAppDescription": "图片保存在 ZPad 数据目录的 images 下，链接是绝对路径。",
+  "imageDirDocumentDescription": "图片保存在文档所在目录的 images 下，链接是相对路径；未保存的文档使用 ZPad 目录。",
+  "imageDirCustomDescription": "图片保存在你选择的目录，链接是绝对路径。",
+  "imageOpenFolder": "打开图片目录",
+  "imageOpenFolderFailed": "无法打开图片目录",
+  "imageLinkLabel": "插入的链接",
+  "imageTokenLabel": "Token",
+  "imageTokenDescription": "ImgURL 开放接口 Token，sk- 开头。",
+  "imageTokenPlaceholder": "sk-…",
+  "imageVerify": "验证",
+  "imageVerifying": "验证中…",
+  "imageVerifyOK": "Token 可用",
+  "imageAlbumLabel": "相册",
+  "imageAlbumDefault": "默认相册",
+  "imageUploading": "上传中…",
+  "imageUploadFailed": "上传失败",
+  "imageSaveFailed": "无法保存图片",
+  "imageTooLarge": "图片超过 10 MB",
+  "imageUnsupported": "不支持该图片格式",
+  "imageOnlyOne": "只添加了第一张图片",
+  "imageNoToken": "请先填写 ImgURL Token",
+  "imageDisabledHint": "粘贴图片未开启，可在「图片与上传」中启用。",
+  "imageSavedNotice": "图片已保存到 {dir}，可在「图片与上传」更改目录。",
+  "@imageSavedNotice": {
+    "placeholders": {
+      "dir": {
+        "type": "String",
+        "example": "/Users/me/Library/Application Support/ZPad/images"
+      }
+    }
+  },
+  "imageTokenInvalid": "Token 无效或已过期",
+  "imageNoPlan": "账号没有有效的套餐",
+  "imageQuota": "存储空间或上传次数已用完",
+  "imageRate": "上传过于频繁，请稍后再试",
+  "imageTimeout": "ImgURL 响应超时",
+  "imagePermission": "没有写入图片目录的权限",
+  "imageInvalidImage": "图片无法读取或尺寸过小",
+  "imageOverLimit": "图片超出大小或尺寸限制",
+  "imageCompressLabel": "压缩图片",
+  "imageCompressDescription": "由 ImgURL 压缩后再存储，节省图床空间；画质会略有下降，上传流量不变。",
+  "imageTokenHintBefore": "在 ",
+  "imageSiteLink": "ImgURL 图床",
+  "imageTokenHintAfter": " 后台 → 开放接口获取 Token"
 }

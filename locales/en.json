@@ -698,5 +698,64 @@
         "example": "1 MB / 20,000 lines"
       }
     }
-  }
+  },
+  "imageSettings": "Images & Upload",
+  "imageSettingsEllipsis": "Images & Upload…",
+  "imagePasteLabel": "Paste images",
+  "imagePasteDescription": "Paste a screenshot or an image file into Markdown and insert a link. On by default, and pictures stay on this machine.",
+  "imageStoreLabel": "Storage",
+  "imageStoreLocal": "Local file",
+  "imageStoreImgurl": "ImgURL",
+  "imageDirLabel": "Folder",
+  "imageDirApp": "ZPad images folder",
+  "imageDirDocument": "Folder beside the document",
+  "imageDirCustom": "Custom folder…",
+  "imageDirFolderLabel": "Folder",
+  "imageDirNone": "No folder chosen yet",
+  "imageDirChoose": "Choose…",
+  "imageDirChooseTitle": "Choose Image Folder",
+  "imageDirAppDescription": "Pictures go to ZPad's own images folder, and the link is an absolute path.",
+  "imageDirDocumentDescription": "Pictures go to an images folder beside the document, and the link is relative. An unsaved document uses ZPad's folder.",
+  "imageDirCustomDescription": "Pictures go to the folder you choose, and the link is an absolute path.",
+  "imageOpenFolder": "Open Images Folder",
+  "imageOpenFolderFailed": "Could not open the images folder",
+  "imageLinkLabel": "Link inserted",
+  "imageTokenLabel": "Token",
+  "imageTokenDescription": "Open API token from ImgURL, starting with sk-.",
+  "imageTokenPlaceholder": "sk-…",
+  "imageVerify": "Verify",
+  "imageVerifying": "Verifying…",
+  "imageVerifyOK": "Token works",
+  "imageAlbumLabel": "Album",
+  "imageAlbumDefault": "Default album",
+  "imageUploading": "Uploading…",
+  "imageUploadFailed": "Upload failed",
+  "imageSaveFailed": "Could not save the image",
+  "imageTooLarge": "Image is over 10 MB",
+  "imageUnsupported": "This image format is not supported",
+  "imageOnlyOne": "Only the first image was added",
+  "imageNoToken": "Set an ImgURL token first",
+  "imageDisabledHint": "Pasting images is off. Turn it on in Images & Upload.",
+  "imageSavedNotice": "Image saved to {dir}. Change the folder in Images & Upload.",
+  "@imageSavedNotice": {
+    "placeholders": {
+      "dir": {
+        "type": "String",
+        "example": "/Users/me/Library/Application Support/ZPad/images"
+      }
+    }
+  },
+  "imageTokenInvalid": "The token is invalid or expired",
+  "imageNoPlan": "The account has no active plan",
+  "imageQuota": "Storage space or upload quota reached",
+  "imageRate": "Too many uploads, try again later",
+  "imageTimeout": "ImgURL did not answer in time",
+  "imagePermission": "No permission to write the images folder",
+  "imageInvalidImage": "The image could not be read",
+  "imageOverLimit": "The image is too large",
+  "imageCompressLabel": "Compress images",
+  "imageCompressDescription": "ImgURL compresses the picture before storing it: less space on the host, and a little less quality. The upload itself is not smaller.",
+  "imageTokenHintBefore": "Get a token at ",
+  "imageSiteLink": "ImgURL",
+  "imageTokenHintAfter": " → Account → Open API"
 }

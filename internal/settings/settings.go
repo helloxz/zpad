@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/helloxz/zpad/internal/atomicfile"
 )
@@ -85,6 +86,34 @@ type Settings struct {
 	// file name, path or content. Turning it off stops all uploads.
 	UsageStats bool `json:"usageStats"`
 
+	// ImagePaste turns a paste of a screenshot or a picture file in a
+	// Markdown document into a picture link, instead of leaving the paste
+	// to do nothing. It is on by default, and local: nothing leaves the
+	// machine until ImageStore says ImgURL.
+	ImagePaste bool `json:"imagePaste"`
+	// ImageStore is where a pasted picture goes: "local" for a folder of
+	// this machine, "imgurl" for the ImgURL image host.
+	ImageStore string `json:"imageStore"`
+	// ImageDirMode is the local folder: "app" for ZPad's images folder,
+	// "document" for an images folder beside the document, "custom" for
+	// ImageDir.
+	ImageDirMode string `json:"imageDirMode"`
+	// ImageDir is the folder ImageDirMode "custom" saves in.
+	ImageDir string `json:"imageDir"`
+	// ImageToken is the ImgURL open API token, starting with sk-. It is
+	// kept in this file as it is typed: the file is readable by the user
+	// alone, and the dialog shows it masked.
+	ImageToken string `json:"imageToken"`
+	// ImageAlbumID is the ImgURL album uploads go to, 0 for the default
+	// one.
+	ImageAlbumID int `json:"imageAlbumID"`
+	// ImageCompress asks ImgURL to compress a picture before storing it:
+	// less space on the host, and some loss of quality.
+	ImageCompress bool `json:"imageCompress"`
+	// ImageNoticeShown says the dialog has told the user once where local
+	// pictures go, so the note is not repeated on every paste.
+	ImageNoticeShown bool `json:"imageNoticeShown"`
+
 	// Shortcuts overrides the keys of the app's common actions, keyed by
 	// action id: "markdownPreview" and the like. A missing action keeps its
 	// default; an empty string gives it no key.
@@ -122,6 +151,10 @@ func Default() Settings {
 		PreviewTabs:    true,
 		KeepUnsaved:    true,
 		UsageStats:     true,
+
+		ImagePaste:   true,
+		ImageStore:   "local",
+		ImageDirMode: "app",
 	}
 }
 
@@ -215,6 +248,24 @@ func (s *Settings) normalize() {
 	case 10, 20, 50:
 	default:
 		s.LargeFileMB = 20
+	}
+	switch s.ImageStore {
+	case "local", "imgurl":
+	default:
+		s.ImageStore = "local"
+	}
+	switch s.ImageDirMode {
+	case "app", "document", "custom":
+	default:
+		s.ImageDirMode = "app"
+	}
+	s.ImageDir = strings.TrimSpace(s.ImageDir)
+	if s.ImageDirMode == "custom" && s.ImageDir == "" {
+		s.ImageDirMode = "app"
+	}
+	s.ImageToken = strings.TrimSpace(s.ImageToken)
+	if s.ImageAlbumID < 0 {
+		s.ImageAlbumID = 0
 	}
 	s.SidebarWidth = ClampSidebarWidth(s.SidebarWidth)
 }

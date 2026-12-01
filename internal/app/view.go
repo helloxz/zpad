@@ -29,6 +29,7 @@ const (
 // View builds the window: toolbar, sidebar and content, status bar.
 func (a *App) View(c *ui.Context) {
 	a.frame = c
+	a.drainImageResults()
 	// Edits keep a preview tab: it is no longer the next click's to replace.
 	a.pinModifiedTabs()
 	if !a.viewLogged {
@@ -105,7 +106,8 @@ func (a *App) View(c *ui.Context) {
 		}
 		a.statusBar(c, t)
 		a.settingsModal(c, t)
-		if !a.showSettings {
+		a.imageModal(c, t)
+		if !a.showSettings && !a.imageOpen {
 			a.aboutModal(c, t)
 			if !a.aboutOpen {
 				a.renameModal(c, t)
@@ -905,6 +907,7 @@ func (a *App) paneContent(c *ui.Context, t *ui.Theme, index int) {
 				}
 				return
 			}
+			a.flushImagePastes(tab)
 			v := editor.View(c, tab.state).Grow(1).FillWidth()
 			if tab.pendingScroll != nil {
 				y := *tab.pendingScroll
@@ -1431,6 +1434,7 @@ func (a *App) statusBar(c *ui.Context, t *ui.Theme) {
 			}
 			a.languageControl(c, t, doc)
 			a.previewButton(c, t, tab)
+			a.imageButton(c, t, tab)
 			a.browserButton(c, t, tab)
 			if doc.ReadOnly {
 				ui.Text(c, locales.ReadOnly()).FontSize(11).TextColor(t.Warning)

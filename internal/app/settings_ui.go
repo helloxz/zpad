@@ -15,6 +15,7 @@ import (
 func (a *App) openSettings() {
 	a.renameOpen = false
 	a.aboutOpen = false
+	a.imageOpen = false
 	a.endShortcutCapture()
 	a.shortcutWarn = ""
 	a.shortcutWarnID = ""
@@ -564,7 +565,19 @@ func (a *App) restoreDefaults() {
 	a.endShortcutCapture()
 	a.shortcutWarn = ""
 	a.shortcutWarnID = ""
+	// The image settings say where pictures go and which account they go
+	// to: that is the user's setup rather than a preference, and a token is
+	// no fun to type again.
+	image := a.Settings
 	a.Settings = settings.Default()
+	a.Settings.ImagePaste = image.ImagePaste
+	a.Settings.ImageStore = image.ImageStore
+	a.Settings.ImageDirMode = image.ImageDirMode
+	a.Settings.ImageDir = image.ImageDir
+	a.Settings.ImageToken = image.ImageToken
+	a.Settings.ImageAlbumID = image.ImageAlbumID
+	a.Settings.ImageCompress = image.ImageCompress
+	a.Settings.ImageNoticeShown = image.ImageNoticeShown
 	a.syncStats()
 	a.keepUnsavedChanged()
 	a.fontSize = float64(a.Settings.FontSize)
