@@ -42,6 +42,11 @@ type Document struct {
 	Size     int64
 	ModTime  time.Time
 	ReadOnly bool
+	// Indent is the indentation the text had when it was last set, and
+	// indentInit says it was read: an edit does not change how a file is
+	// written, as the editor reads it.
+	indent     editor.Indentation
+	indentInit bool
 	// UntitledSeq is the number the document was created with, for the name
 	// its save dialog starts from; 0 for a document with a path.
 	UntitledSeq int
@@ -96,6 +101,8 @@ func (d *Document) selectLanguage(lang *editor.Language) {
 // too long or minified onto a huge single line, and remembers it for the
 // status bar. name is what the log calls the document.
 func (d *Document) applyLanguage(lang *editor.Language, name string) {
+	// The text or its language has changed since the indentation was read.
+	d.forgetIndent()
 	d.Language = lang
 	if lang != nil {
 		switch {

@@ -316,6 +316,8 @@ func (a *App) settingsEditor(c *ui.Context, t *ui.Theme) {
 					a.Settings.UseTabs = label == locales.IndentTabs()
 				})
 		})
+		a.switchSetting(c, t, locales.FollowFileIndent(), locales.FollowFileIndentDescription(),
+			&a.Settings.IndentDetect, false)
 		a.switchSetting(c, t, locales.IndentGuides(), locales.IndentGuidesDescription(),
 			&a.Settings.ShowGuides, false)
 		a.settingRow(c, t, locales.ShowWhitespace(), locales.ShowWhitespaceDescription(), false, func() {

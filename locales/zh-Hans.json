@@ -185,6 +185,8 @@
   "indentDescription": "按 Tab 时插入空格或制表符。",
   "indentSpaces": "空格",
   "indentTabs": "Tab",
+  "followFileIndent": "缩进跟随文件",
+  "followFileIndentDescription": "文件本身有缩进时按它的空格数或制表符缩进；新建文件和没有缩进的文件使用上面的「Tab 大小」与「缩进」。",
   "indentGuides": "缩进参考线",
   "indentGuidesDescription": "显示缩进层级的竖向参考线。",
   "showWhitespace": "显示空白字符",

@@ -54,7 +54,12 @@ type Settings struct {
 	LineNumbers string `json:"lineNumbers"` // absolute | relative | off
 	TabSize     int    `json:"tabSize"`
 	UseTabs     bool   `json:"useTabs"`
-	ShowGuides  bool   `json:"showGuides"`
+	// IndentDetect indents as the open file's own lines do, leaving TabSize
+	// and UseTabs to the files that have no indentation of their own: a new
+	// or empty file, or one whose lines all start at the left. It is on by
+	// default, as the editors' own detections are.
+	IndentDetect bool `json:"indentDetect"`
+	ShowGuides   bool `json:"showGuides"`
 	// Whitespace says where spaces show as dots and tabs as arrows:
 	// selection | none | all | trailing.
 	Whitespace string `json:"whitespace"`
@@ -134,10 +139,13 @@ func Default() Settings {
 		LineNumbers: "absolute",
 		TabSize:     4,
 		UseTabs:     false,
-		ShowGuides:  true,
-		Whitespace:  "selection",
-		AutoClose:   true,
-		VimMode:     false,
+		// Follow the file's own indentation when it has one; the settings
+		// above serve the files that have none, new ones included.
+		IndentDetect: true,
+		ShowGuides:   true,
+		Whitespace:   "selection",
+		AutoClose:    true,
+		VimMode:      false,
 
 		DefaultEncoding: "utf-8",
 		DefaultEOL:      "\n",

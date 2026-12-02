@@ -115,13 +115,22 @@ func TestShortcutRowStartsRecording(t *testing.T) {
 	tt := ui.NewTester(a.View, 900, 760)
 	tt.Frame()
 
-	tt.Scroll(450, 400, 0, 1600)
-	tt.Frame()
 	label := a.shortcutDisplay(shortcutMarkdownPreview)
 	if label == "" {
 		t.Fatal("the preview row shows no key")
 	}
-	if err := tt.Click(label); err != nil {
+	// The row sits below the sections above it, and their height grows with
+	// the settings they show: scroll until it is on screen instead of to a
+	// fixed offset.
+	var err error
+	for range 60 {
+		if err = tt.Click(label); err == nil {
+			break
+		}
+		tt.Scroll(450, 400, 0, 120)
+		tt.Frame()
+	}
+	if err != nil {
 		t.Fatalf("click %q: %v", label, err)
 	}
 	tt.Frame()

@@ -217,6 +217,8 @@
   "indentDescription": "Insert spaces or tabs when Tab is pressed.",
   "indentSpaces": "Spaces",
   "indentTabs": "Tabs",
+  "followFileIndent": "Follow File Indentation",
+  "followFileIndentDescription": "Indent as the file itself does when it has an indentation. New files, and files whose lines all start at the left, use Tab Size and Indent above.",
   "indentGuides": "Indent Guides",
   "indentGuidesDescription": "Show a vertical guide for each level of indentation.",
   "showWhitespace": "Show Whitespace",

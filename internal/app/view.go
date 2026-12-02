@@ -92,11 +92,18 @@ func (a *App) View(c *ui.Context) {
 				func() { a.sidebar(c, t) },
 				func() { a.content(c, t) },
 			)
-			sp.Grow(1).FillWidth().SplitReset(settings.DefaultSidebarWidth)
+			// The divider stops at the width's own limits, rather than
+			// asking for one it cannot show and being pulled back. The
+			// clamp stays: the value elsewhere is what the panes' room is
+			// measured from, and Split keeps, not writes back, a size it
+			// shows within the limits.
+			sp.Grow(1).FillWidth().SplitReset(settings.DefaultSidebarWidth).
+				SplitLimits(ui.SplitLimits{
+					FirstMin: settings.MinSidebarWidth,
+					FirstMax: settings.MaxSidebarWidth,
+				})
 			if sp.Changed() {
 				a.Settings.SidebarWidth = settings.ClampSidebarWidth(a.Settings.SidebarWidth)
-				// At a limit the divider keeps asking for a size it cannot
-				// show; saving that would rewrite the settings every frame.
 				if a.Settings.SidebarWidth != before {
 					a.saveSettings()
 				}
@@ -852,14 +859,20 @@ func (a *App) content(c *ui.Context, t *ui.Theme) {
 				func() { a.paneContent(c, t, 0) },
 				func() { a.paneContent(c, t, 1) },
 			)
-			sp.Grow(1).FillWidth()
+			sp.Grow(1).FillWidth().SplitLimits(ui.SplitLimits{
+				FirstMin:  minEditorPaneHeight,
+				SecondMin: minEditorPaneHeight,
+			})
 			return
 		}
 		sp := ui.Split(c, &a.splitWidth,
 			func() { a.paneContent(c, t, 0) },
 			func() { a.paneContent(c, t, 1) },
 		)
-		sp.Grow(1).FillWidth()
+		sp.Grow(1).FillWidth().SplitLimits(ui.SplitLimits{
+			FirstMin:  minEditorPaneWidth,
+			SecondMin: minEditorPaneWidth,
+		})
 		return
 	}
 	// Grow(1) bounds the pane to the room left below the toolbar and the
@@ -869,6 +882,15 @@ func (a *App) content(c *ui.Context, t *ui.Theme) {
 		a.paneContent(c, t, 0)
 	})
 }
+
+// The smallest a pane of the split editor may get, so that the divider
+// cannot hide one: the window's minimum size leaves room for two of them,
+// the wider beside the widest sidebar. Keep them in step with the window's
+// MinWidth and MinHeight in main.go.
+const (
+	minEditorPaneWidth  float32 = 200
+	minEditorPaneHeight float32 = 150
+)
 
 // halfSplit returns the size of the first pane that leaves the two panes
 // equal in room DIPs, one of which is the divider between them.
@@ -1287,11 +1309,21 @@ func (a *App) configureEditor(tab *Tab, t *ui.Theme) {
 	default:
 		st.LineNumbers = editor.LineNumbersOn
 	}
-	st.TabSize = a.Settings.TabSize
-	if a.Settings.UseTabs {
-		st.Indent = editor.IndentTabs
+	// A file that indents says how it is written, and the editor reads it
+	// when it gets its buffer; TabSize 0 lets the width its lines take
+	// apply too, where a value of its own would win over it. A file with no
+	// indentation (a new one, or one whose lines all start at the left)
+	// leaves the word to the settings.
+	if a.Settings.IndentDetect && tab.doc.indentation().Style != editor.IndentAuto {
+		st.Indent = editor.IndentDetect
+		st.TabSize = 0
 	} else {
-		st.Indent = editor.IndentSpaces
+		st.TabSize = a.Settings.TabSize
+		if a.Settings.UseTabs {
+			st.Indent = editor.IndentTabs
+		} else {
+			st.Indent = editor.IndentSpaces
+		}
 	}
 	st.NoIndentGuides = !a.Settings.ShowGuides
 	st.Whitespace = whitespaceMode(a.Settings.Whitespace)

@@ -1726,6 +1726,26 @@ func (msgs Messages) IndentTabs() string {
 	return Catalog.Format(msgs.locale, "indentTabs", nil)
 }
 
+// FollowFileIndent says "Follow File Indentation"
+// in the language the app shows.
+func FollowFileIndent() string { return In(i18n.Locale()).FollowFileIndent() }
+
+// FollowFileIndent says "Follow File Indentation"
+// in the language of msgs.
+func (msgs Messages) FollowFileIndent() string {
+	return Catalog.Format(msgs.locale, "followFileIndent", nil)
+}
+
+// FollowFileIndentDescription says "Indent as the file itself does when it has an indentation. New files, and files whose lines all start at the left, us…"
+// in the language the app shows.
+func FollowFileIndentDescription() string { return In(i18n.Locale()).FollowFileIndentDescription() }
+
+// FollowFileIndentDescription says "Indent as the file itself does when it has an indentation. New files, and files whose lines all start at the left, us…"
+// in the language of msgs.
+func (msgs Messages) FollowFileIndentDescription() string {
+	return Catalog.Format(msgs.locale, "followFileIndentDescription", nil)
+}
+
 // IndentGuides says "Indent Guides"
 // in the language the app shows.
 func IndentGuides() string { return In(i18n.Locale()).IndentGuides() }

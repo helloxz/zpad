@@ -83,15 +83,11 @@ func (h *vimHost) GoToLine(line int) {
 	h.tab.state.GoTo(editor.Pos{Line: line - 1, Col: 0})
 }
 
+// Indent is what one level of indentation inserts, as the editor's Tab key
+// does: the file's own with IndentDetect on, the settings' otherwise, so
+// that Vim's autoindent agrees with the editor.
 func (h *vimHost) Indent() string {
-	if h.a.Settings.UseTabs {
-		return "\t"
-	}
-	n := h.a.Settings.TabSize
-	if n < 1 {
-		n = 4
-	}
-	return strings.Repeat(" ", n)
+	return h.a.indentUnit(h.tab.doc)
 }
 
 func (h *vimHost) ReadOnly() bool { return h.tab.doc.ReadOnly }
