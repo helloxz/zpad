@@ -3,13 +3,13 @@ name: Release
 # A tag you push builds the apps and puts them in a draft release, which you
 # review and publish. macOS apps are signed ad hoc, which Gatekeeper blocks on
 # other Macs, and the Windows apps have no signature, which SmartScreen warns
-# about; the Linux apps ship as a .deb, a .rpm and a tarball with install.sh,
-# and only the tarball's install can update itself. Installed apps update
-# themselves from the release's signed update files, so publish it as the
-# latest release, not a pre-release: the manifests are fetched from
-# releases/latest/download/. `mygo build -upload` uploads the archives and
-# deltas first and the manifests last. Artifacts keep the names `mygo build`
-# gives them; the portable Windows copy is the one addition.
+# about; the Linux apps ship as a .deb, a .rpm, a PKGBUILD for Arch Linux and a
+# tarball with install.sh, and only the tarball's install can update itself.
+# Installed apps update themselves from the release's signed update files, so
+# publish it as the latest release, not a pre-release: the manifests are
+# fetched from releases/latest/download/. `mygo build -upload` uploads the
+# archives and deltas first and the manifests last. Artifacts keep the names
+# `mygo build` gives them; the portable Windows copy is the one addition.
 on:
   push:
     tags: ["v*"]
@@ -131,10 +131,22 @@ jobs:
         with:
           go-version-file: go.mod
       # MyGo draws the window itself and opens GTK through purego, so no GTK
-      # development packages are needed to build; the .deb and .rpm depend on
-      # the runtime libraries the package metadata names.
+      # development packages are needed to build; the .deb, the .rpm and the
+      # PKGBUILD depend on the runtime libraries the package metadata names.
       - name: Build and upload the app, its packages and update
         env:
           GH_TOKEN: ${{ github.token }}
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
         run: go tool mygo build -platform linux/amd64 -upload
+      - name: Upload the Arch Linux PKGBUILD
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd build/linux-amd64
+          # mygo build -upload leaves out the PKGBUILD, which packages the
+          # archive next to it: publish it with the icons it names, and add
+          # them to SHA256SUMS so they are checked like the other assets.
+          gh release upload "$GITHUB_REF_NAME" \
+            PKGBUILD zpad-256x256.png zpad-512x512.png --clobber
+          sha256sum PKGBUILD zpad-256x256.png zpad-512x512.png >> ../SHA256SUMS
+          gh release upload "$GITHUB_REF_NAME" ../SHA256SUMS --clobber

@@ -22,6 +22,8 @@ notes:
       - text: "On Linux the deb and rpm install into /opt and update through the package manager, not the app itself. From the download folder, install in a terminal:"
         linux_install: true
       - text: "Do not hand the deb to Software by double-clicking it: on Debian and others the details page stays put with no install button and no error, so the command above is the reliable way. To remove it, run sudo apt remove zpad (sudo dnf remove zpad for the rpm)."
+      - text: "On Arch Linux, download PKGBUILD, zpad-*-linux-amd64.tar.gz, zpad-256x256.png and zpad-512x512.png from the release into one folder, then run (pacman manages it; it does not update itself):"
+        code: "makepkg -si"
       - text: "Other distributions can use the tar.gz from the release; to get in-app updates, install with install.sh into ~/.local:"
         code: "curl -fsSL https://github.com/helloxz/zpad/releases/latest/download/install.sh | sh"
   - title: "Updates"

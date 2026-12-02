@@ -120,7 +120,7 @@ faq:
   - q: "自动更新安全吗？"
     a: "更新包用 Ed25519 签名校验，签名不符不会安装。应用需要装在可写目录才能自更新。"
   - q: "支持哪些系统？"
-    a: "macOS 12 及以上、Windows 10 / 11（64 位）、Linux（x86_64，deb / rpm / tar.gz）。"
+    a: "macOS 12 及以上、Windows 10 / 11（64 位）、Linux（x86_64，deb / rpm / tar.gz / Arch Linux PKGBUILD）。"
   - q: "为什么不支持插件、Git、AI？"
     a: "定位是一个纯粹的文本编辑器：启动够快、行为可预期。需要这些能力时，用更重的 IDE 更合适。"
 ---

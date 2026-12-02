@@ -2,6 +2,7 @@
   "name": "ZPad",
   "identifier": "com.xiaoz.zpad",
   "version": "0.9.0",
+  "license": "AGPL-3.0-only",
   "out": "build",
   "resourcesExclude": ["icon.png", "icon-window.png"],
   "updates": {
@@ -21,7 +22,7 @@
     "categories": ["Utility", "TextEditor"],
     "command": "zpad",
     "webview": false,
-    "formats": ["deb", "rpm"]
+    "formats": ["deb", "rpm", "pkgbuild"]
   },
   "fileAssociations": [
     {

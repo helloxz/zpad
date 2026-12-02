@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -143,6 +144,30 @@ func TestUpdatesAreConfigured(t *testing.T) {
 	}
 	if cfg.Updates.GitHub != "helloxz/zpad" {
 		t.Fatalf("updates.github is %q, want helloxz/zpad", cfg.Updates.GitHub)
+	}
+}
+
+// The Linux release carries an Arch Linux package next to the Debian and
+// RPM ones, and the PKGBUILD records the SPDX license mygo.json names.
+func TestLinuxArchPackageIsConfigured(t *testing.T) {
+	data, err := os.ReadFile("mygo.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cfg struct {
+		License string `json:"license"`
+		Linux   struct {
+			Formats []string `json:"formats"`
+		} `json:"linux"`
+	}
+	if err := json.Unmarshal(data, &cfg); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(cfg.Linux.Formats, "pkgbuild") {
+		t.Fatalf("linux.formats is %q: mygo build writes no PKGBUILD for Arch Linux", cfg.Linux.Formats)
+	}
+	if cfg.License == "" {
+		t.Fatal("mygo.json has no license: the PKGBUILD would say LicenseRef-custom")
 	}
 }
 

@@ -120,7 +120,7 @@ faq:
   - q: "Is the updater safe?"
     a: "Update packages are verified with an Ed25519 signature and a mismatch is never installed. The app must live in a writable folder to update itself."
   - q: "Which systems are supported?"
-    a: "macOS 12 or later, Windows 10 / 11 (64-bit), and Linux (x86_64, deb / rpm / tar.gz)."
+    a: "macOS 12 or later, Windows 10 / 11 (64-bit), and Linux (x86_64, deb / rpm / tar.gz, and a PKGBUILD for Arch Linux)."
   - q: "Why no plugins, Git or AI?"
     a: "ZPad is a plain text editor on purpose: fast to start, predictable to use. A heavier IDE fits those jobs better."
 ---
