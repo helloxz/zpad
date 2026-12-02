@@ -27,6 +27,7 @@ ZPad 是一个基于 [MyGo](https://mygo.run/) 原生 UI 的轻量级文本 / �
 | [15-image-paste.md](./15-image-paste.md) | 粘贴图片：本地目录 / ImgURL、占位符、链接形态与设置对话框 |
 | [16-portable-data.md](./16-portable-data.md) | Windows 便携版数据目录：判定、`zpad-data`、回退与更新关系 |
 | [17-mygo-0.11.0.md](./17-mygo-0.11.0.md) | 升级记录：MyGo v0.11.0 的变更、行为差异、验证与回退 |
+| [18-markdown-outline.md](./18-markdown-outline.md) | Markdown 预览大纲：入口、面板、标题来源、锚点跳转与限制 |
 | [18-follow-file-indent.md](./18-follow-file-indent.md) | 缩进跟随文件与分栏最小尺寸：设置、检测缓存、Vim 一致性与 SplitLimits |
 
 ## 里程碑总览
@@ -57,7 +58,7 @@ ZPad 是一个基于 [MyGo](https://mygo.run/) 原生 UI 的轻量级文本 / �
 | 编码 | UTF-8 / UTF-8 BOM / UTF-16 LE / UTF-16 BE / GB18030 |
 | 查找替换 | MyGo 内建 FindBar（当前文件），只重绘样式 |
 | 全局搜索 | 已实现打开标签搜索；工作区文件搜索二期 |
-| 预览 | Markdown 原生预览已实现；HTML 不内嵌，可在系统浏览器打开 |
+| 预览 | Markdown 原生预览已实现，含标题大纲；HTML 不内嵌，可在系统浏览器打开 |
 | 主题 | ZPad 亮色 / ZPad 暗色 / 跟随系统 |
 | 界面语言 | 中英双语，默认跟随系统，可手动切换 |
 | 字体 | 默认系统等宽；字号可调；内置 JetBrains Mono，可选系统等宽字体 |
@@ -128,6 +129,7 @@ ZPad 是一个基于 [MyGo](https://mygo.run/) 原生 UI 的轻量级文本 / �
 | 2026-12-01 | 打开配置目录：设置窗口底部「恢复默认」右侧新增「打开配置目录」，用系统文件管理器打开 `mygo.PathUserData`（macOS `~/Library/Application Support/ZPad`，内含 `settings.json`、会话、草稿、片段、日志），tooltip 显示完整路径；`SettingsDir` 为空时按钮置灰，打开失败弹错误 toast。`openConfigFolder` 与 `mygo.Shell.OpenPath` 分开以便 `ui.Tester` 断言；文案进两份 catalog。未发布。 |
 | 2026-12-01 | 图片外部打开：工作区与目录树中双击图片（png / jpg / jpeg / gif / webp / bmp / tif / tiff / ico / avif / heic / heif）交给系统默认查看器，单击只选中，不启动应用；ZPad 只传路径，不读图片字节、不解码，内存不增加。SVG 仍按文本编辑，拖入、打开对话框与命令行保持原行为。系统没有默认应用时弹错误 toast。 |
 | 2026-12-01 | Windows 便携版数据目录：便携 zip 不再把设置留在 `%AppData%\ZPad`，而在 exe 同级创建 `zpad-data`，放 `settings.json`、会话、草稿、片段、统计 ID、日志和 mygo 的窗口状态 / 最近文件。判定读 `HKCU` 卸载项的 `InstallLocation` 是否等于 exe 所在目录，键不存在或指向别处才算便携版，读失败按安装版处理；目录不可写（`Program Files`、只读 U 盘、受控文件夹）回退 `%AppData%` 并写日志。安装版、macOS、Linux 与 dev 构建不变，`ZPAD_DATA_DIR` 可覆盖，不做老数据迁移。详见 [16-portable-data.md](./16-portable-data.md)。未发布。 |
+| 2026-12-02 | Markdown 预览大纲：预览时状态栏出现「文档大纲」按钮，悬停约 150ms 或点击打开，从按钮上方浮出标题列表（`ui.List` 只构建可见行），按级别缩进，点击跳转到对应标题；指针在图标或面板上保持，离开 250ms 后关闭，点击可固定。标题由 MyGo 的 `parser` 从预览文本提取，按 `Buffer.Version()` 缓存，关闭预览即清空，不常驻第二份解析；锚点用 `zpad-toc-<区块号>` 加 `Options.AnchorBlock`，重复标题也能精确跳转，现有 `#链接` 行为不变。超过 2 MB 不生成；不做滚动时当前章节高亮（MyGo 未暴露区块位置）。详见 [18-markdown-outline.md](./18-markdown-outline.md)。未发布。 |
 
 ## 环境
 

@@ -406,6 +406,36 @@ func (msgs Messages) PreviewTabHint() string {
 	return Catalog.Format(msgs.locale, "previewTabHint", nil)
 }
 
+// DocumentOutline says "Document Outline"
+// in the language the app shows.
+func DocumentOutline() string { return In(i18n.Locale()).DocumentOutline() }
+
+// DocumentOutline says "Document Outline"
+// in the language of msgs.
+func (msgs Messages) DocumentOutline() string {
+	return Catalog.Format(msgs.locale, "documentOutline", nil)
+}
+
+// NoHeadings says "No headings"
+// in the language the app shows.
+func NoHeadings() string { return In(i18n.Locale()).NoHeadings() }
+
+// NoHeadings says "No headings"
+// in the language of msgs.
+func (msgs Messages) NoHeadings() string {
+	return Catalog.Format(msgs.locale, "noHeadings", nil)
+}
+
+// OutlineTooLarge says "File is too large to outline"
+// in the language the app shows.
+func OutlineTooLarge() string { return In(i18n.Locale()).OutlineTooLarge() }
+
+// OutlineTooLarge says "File is too large to outline"
+// in the language of msgs.
+func (msgs Messages) OutlineTooLarge() string {
+	return Catalog.Format(msgs.locale, "outlineTooLarge", nil)
+}
+
 // OpenLinkFailed says "Could not open the link"
 // in the language the app shows.
 func OpenLinkFailed() string { return In(i18n.Locale()).OpenLinkFailed() }

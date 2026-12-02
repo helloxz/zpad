@@ -1481,6 +1481,7 @@ func (a *App) statusBar(c *ui.Context, t *ui.Theme) {
 			}
 			a.languageControl(c, t, doc)
 			a.previewButton(c, t, tab)
+			a.outlineButton(c, t, tab)
 			a.imageButton(c, t, tab)
 			a.browserButton(c, t, tab)
 			if doc.ReadOnly {
@@ -1527,7 +1528,8 @@ func (a *App) statusBar(c *ui.Context, t *ui.Theme) {
 					ui.Text(c, sel).FontSize(11).TextColor(t.TextMuted)
 				}
 			}
-			ui.Text(c, formatSize(doc.Size)).FontSize(11).TextColor(t.TextMuted)
+			ui.Text(c, formatSize(doc.Size)).FontSize(11).TextColor(t.TextMuted).
+				SingleLine().Shrink(0)
 			if doc.Buffer.Modified() {
 				ui.Box(c).Size(6, 6).Radius(3).Background(t.Accent)
 			}

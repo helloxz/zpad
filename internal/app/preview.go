@@ -84,6 +84,7 @@ func (a *App) clearPreviewIfNotMarkdown(doc *Document) {
 				continue
 			}
 			tab.preview = false
+			tab.resetOutline()
 			if a.activeTab() == tab {
 				a.focusEditor = true
 			}
@@ -113,6 +114,7 @@ func (a *App) toggleTabPreview(tab *Tab) {
 	}
 	tab.preview = !tab.preview
 	if !tab.preview {
+		tab.resetOutline()
 		a.dropPreviewOptions(tab.doc)
 	}
 	if tab.preview && tab.vim != nil {
@@ -143,6 +145,10 @@ func (a *App) dropPreviewOptions(doc *Document) {
 	doc.mdThemeUI = nil
 	doc.previewText = ""
 	doc.previewLoaded = false
+	doc.toc = doc.toc[:0]
+	doc.tocLoaded = false
+	doc.tocVersion = 0
+	doc.tocTooLarge = false
 	if !a.hasOpenMarkdownDoc() {
 		previewImages.clear()
 	}
@@ -200,6 +206,7 @@ func (a *App) markdownOptions(doc *Document, t *ui.Theme) *markdown.Options {
 			return src, err
 		}}
 		opts.OnLink = func(raw string) { a.openMarkdownLink(doc, raw) }
+		opts.AnchorBlock = tocAnchorBlock
 		doc.mdLoadedImage.Store(false)
 		doc.md = opts
 		doc.mdPath = doc.Path

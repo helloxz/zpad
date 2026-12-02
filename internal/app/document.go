@@ -79,6 +79,14 @@ type Document struct {
 	previewText    string
 	previewVersion uint64
 	previewLoaded  bool
+	// toc is the outline of the preview's text, built on demand and kept
+	// while tocVersion is the buffer's version; tocLoaded says it has been
+	// built, even when the text is too large to outline (toc is empty and
+	// tocTooLarge says so).
+	toc         []tocHeading
+	tocVersion  uint64
+	tocLoaded   bool
+	tocTooLarge bool
 }
 
 // setLanguage gives the buffer the file's language, or none when the text

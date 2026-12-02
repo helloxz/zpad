@@ -40,9 +40,17 @@ type Tab struct {
 	// or the tab has not been shown since it was turned on.
 	vim *vim.Session
 	// preview shows the document as rendered Markdown rather than in the
-	// editor; previewScroll keeps its place across that switch.
+	// editor; previewScroll keeps its place across that switch. tocOpen
+	// shows the preview's outline, which tocList scrolls: resting on the
+	// outline button opens it, a click pins it open, and tocHoverAt and
+	// tocLeaveAt time those.
 	preview       bool
 	previewScroll ui.ScrollState
+	tocOpen       bool
+	tocPinned     bool
+	tocList       ui.ListState
+	tocHoverAt    time.Time
+	tocLeaveAt    time.Time
 
 	// Cached status bar labels, reused while the buffer version, cursor,
 	// selections and locale stay the same.
