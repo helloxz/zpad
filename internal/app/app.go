@@ -138,10 +138,10 @@ type App struct {
 	running bool
 	errMsg  string
 	// customMenuBar draws the application menu's top-level menus in the
-	// window's title bar, as Windows does: the window is created without a
-	// title bar there, and the menus open in native popups. menuBarNames
-	// are their labels, in order, rebuilt with the menu on a language
-	// change.
+	// window's title bar, as Windows and Linux do: the window is created
+	// without a title bar there, and the menus open in native popups.
+	// menuBarNames are their labels, in order, rebuilt with the menu on a
+	// language change.
 	customMenuBar bool
 	menuBarNames  []string
 	// softWrapItem is the View menu's word wrap checkbox, so the status bar
@@ -459,10 +459,10 @@ func (a *App) Prepare() {
 // Attach remembers the window, installs the menu and takes dropped files.
 func (a *App) Attach(win *mygo.Window) {
 	a.win = win
-	// Windows hides its title bar and draws the menu bar in it; the view
-	// tests build the window without Attach and draw no menu bar unless
-	// they ask for one.
-	a.customMenuBar = runtime.GOOS == "windows"
+	// Windows and Linux hide the system's title bar and draw the menu bar
+	// in it; the view tests build the window without Attach and draw no
+	// menu bar unless they ask for one.
+	a.customMenuBar = DrawsOwnMenuBar(runtime.GOOS)
 	win.OnClose(a.onWindowClose)
 	win.OnFocus(func() { a.checkExternalChanges() })
 	win.OnFileDrop(func(e *mygo.FileDropEvent) {

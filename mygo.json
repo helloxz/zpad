@@ -3,7 +3,7 @@
   "identifier": "com.xiaoz.zpad",
   "version": "0.9.0",
   "out": "build",
-  "resourcesExclude": ["icon.png"],
+  "resourcesExclude": ["icon.png", "icon-window.png"],
   "updates": {
     "publicKey": "VpjYZ2qwESl69oLtFpHFrYM2qgYptfUXYL5/u5K2jVA=",
     "github": "helloxz/zpad"

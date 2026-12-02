@@ -341,3 +341,22 @@ func TestAppIconSize(t *testing.T) {
 		t.Fatalf("icon is %dx%d, want 1024x1024", b.Dx(), b.Dy())
 	}
 }
+
+// The window icon Linux gives the window is the small copy: GTK writes the
+// whole PNG to _NET_WM_ICON, and appIconPNG's 1024 pixels would cost 4 MB
+// there. 256 fills every size a title bar or a taskbar asks for.
+func TestWindowIconSize(t *testing.T) {
+	f, err := os.Open("resources/icon-window.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	img, err := png.Decode(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := img.Bounds()
+	if b.Dx() != 256 || b.Dy() != 256 {
+		t.Fatalf("window icon is %dx%d, want 256x256", b.Dx(), b.Dy())
+	}
+}

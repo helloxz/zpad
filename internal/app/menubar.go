@@ -5,13 +5,20 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// MenuBarHeight is the height of the menu bar Windows draws as its title
-// bar. main.go passes it as mygo.WindowOptions.TitleBarHeight, so the
-// system's window buttons fill the same band.
+// MenuBarHeight is the height of the menu bar Windows and Linux draw as
+// their title bar. main.go passes it as mygo.WindowOptions.TitleBarHeight,
+// so the system's window buttons fill the same band.
 const MenuBarHeight = 32
 
+// DrawsOwnMenuBar reports the platforms whose window draws the application
+// menu as its title bar: Windows and Linux, whose system title bars the app
+// hides. main.go gives those windows a hidden title bar of MenuBarHeight.
+func DrawsOwnMenuBar(goos string) bool {
+	return goos == "windows" || goos == "linux"
+}
+
 // chromeHeight is the room the window's own chrome takes above the content:
-// the toolbar and, on Windows, the menu bar that doubles as the title bar.
+// the toolbar and, when the window draws its menu bar, that bar too.
 func (a *App) chromeHeight() float32 {
 	if a.customMenuBar {
 		return toolbarHeight + MenuBarHeight
@@ -52,10 +59,10 @@ func (a *App) menuBarLabels() []string {
 	return a.menuBarNames
 }
 
-// menuBar draws the menu bar that doubles as the title bar on Windows. Its
-// menus are the application menu's top-level menus, opened in native
-// popups, so labels, shortcuts, roles and check marks follow the same
-// definitions, and the native menu bar remains installed for its
+// menuBar draws the menu bar that doubles as the title bar on Windows and
+// Linux. Its menus are the application menu's top-level menus, opened in
+// native popups, so labels, shortcuts, roles and check marks follow the
+// same definitions, and the native menu bar remains installed for its
 // accelerators and for Alt and F10 on a window without one.
 func (a *App) menuBar(c *ui.Context, t *ui.Theme) {
 	bar := c.TitleBar()

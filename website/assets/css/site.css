@@ -665,7 +665,7 @@ h1 {
 /* The install notes, with the one command macOS needs. */
 
 .install-notes {
-  margin: 0 0 1.6rem;
+  margin: 0 0 0.9rem;
   padding-left: 1.1rem;
   color: var(--muted);
   font-size: 0.92rem;
@@ -982,6 +982,7 @@ h1 {
 
 .page-head .lead {
   margin-inline: 0;
+  max-width: 48em;
   text-align: left;
 }
 
@@ -1066,6 +1067,16 @@ h1 {
 .notes h2 {
   margin: 0 0 0.7rem;
   font-size: 1.05rem;
+}
+
+.note-group h3 {
+  margin: 1.3rem 0 0.35rem;
+  font-size: 0.95rem;
+  letter-spacing: -0.01em;
+}
+
+.note-group:first-of-type h3 {
+  margin-top: 0;
 }
 
 .notes ul {

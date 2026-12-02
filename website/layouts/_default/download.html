@@ -23,27 +23,6 @@
   <div class="wrap platforms">
     <article class="platform">
       <div class="platform-head">
-        <span class="platform-icon">{{ partial "icon.html" "laptop" }}</span>
-        <div>
-          <h2>{{ .Params.macos_title }}</h2>
-        </div>
-      </div>
-      <div class="platform-actions">
-        {{- with $assets.macos_arm64 }}
-        <a class="btn btn-primary btn-block" href="{{ .url }}">
-          <span>{{ i18n "apple_silicon" }}</span><span class="btn-meta">{{ .size }}</span>
-        </a>
-        {{- end }}
-        {{- with $assets.macos_amd64 }}
-        <a class="btn btn-block" href="{{ .url }}">
-          <span>{{ i18n "intel" }}</span><span class="btn-meta">{{ .size }}</span>
-        </a>
-        {{- end }}
-      </div>
-    </article>
-
-    <article class="platform">
-      <div class="platform-head">
         <span class="platform-icon">{{ partial "icon.html" "grid" }}</span>
         <div>
           <h2>{{ .Params.windows_title }}</h2>
@@ -58,6 +37,27 @@
         {{- with $assets.windows_portable }}
         <a class="btn btn-block" href="{{ .url }}">
           <span>{{ i18n "portable" }}</span><span class="btn-meta">{{ .size }}</span>
+        </a>
+        {{- end }}
+      </div>
+    </article>
+
+    <article class="platform">
+      <div class="platform-head">
+        <span class="platform-icon">{{ partial "icon.html" "laptop" }}</span>
+        <div>
+          <h2>{{ .Params.macos_title }}</h2>
+        </div>
+      </div>
+      <div class="platform-actions">
+        {{- with $assets.macos_arm64 }}
+        <a class="btn btn-primary btn-block" href="{{ .url }}">
+          <span>{{ i18n "apple_silicon" }}</span><span class="btn-meta">{{ .size }}</span>
+        </a>
+        {{- end }}
+        {{- with $assets.macos_amd64 }}
+        <a class="btn btn-block" href="{{ .url }}">
+          <span>{{ i18n "intel" }}</span><span class="btn-meta">{{ .size }}</span>
         </a>
         {{- end }}
       </div>
@@ -89,16 +89,29 @@
 <section class="section">
   <div class="wrap notes">
     <h2>{{ .Params.notes_title }}</h2>
-    <ul class="install-notes">
-      {{- range .Params.notes }}
-      <li>
-        {{ .text }}
-        {{- with .code }}
-        <pre class="cmd"><code>{{ . }}</code></pre>
+    {{- range .Params.notes }}
+    <div class="note-group">
+      <h3>{{ .title }}</h3>
+      <ul class="install-notes">
+        {{- range .items }}
+        <li>
+          {{ .text }}
+          {{- with .code }}
+          <pre class="cmd"><code>{{ . }}</code></pre>
+          {{- end }}
+          {{- if .linux_install }}
+          {{- with $assets.linux_deb }}
+          <pre class="cmd"><code>sudo apt install ./{{ .name }}</code></pre>
+          {{- end }}
+          {{- with $assets.linux_rpm }}
+          <pre class="cmd"><code>sudo dnf install ./{{ .name }}</code></pre>
+          {{- end }}
+          {{- end }}
+        </li>
         {{- end }}
-      </li>
-      {{- end }}
-    </ul>
+      </ul>
+    </div>
+    {{- end }}
     <h2>{{ i18n "requirements_title" }}</h2>
     <p>{{ i18n "requirements_text" }}</p>
     {{- with $assets.checksums }}

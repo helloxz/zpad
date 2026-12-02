@@ -29,6 +29,7 @@ ZPad 是一个基于 [MyGo](https://mygo.run/) 原生 UI 的轻量级文本 / �
 | [17-mygo-0.11.0.md](./17-mygo-0.11.0.md) | 升级记录：MyGo v0.11.0 的变更、行为差异、验证与回退 |
 | [18-markdown-outline.md](./18-markdown-outline.md) | Markdown 预览大纲：入口、面板、标题来源、锚点跳转与限制 |
 | [18-follow-file-indent.md](./18-follow-file-indent.md) | 缩进跟随文件与分栏最小尺寸：设置、检测缓存、Vim 一致性与 SplitLimits |
+| [19-linux-window-chrome.md](./19-linux-window-chrome.md) | Linux 窗口图标与自绘标题栏：`SetIcon`、`DrawsOwnMenuBar`、主题按钮与验证 |
 
 ## 里程碑总览
 
@@ -130,6 +131,7 @@ ZPad 是一个基于 [MyGo](https://mygo.run/) 原生 UI 的轻量级文本 / �
 | 2026-12-01 | 图片外部打开：工作区与目录树中双击图片（png / jpg / jpeg / gif / webp / bmp / tif / tiff / ico / avif / heic / heif）交给系统默认查看器，单击只选中，不启动应用；ZPad 只传路径，不读图片字节、不解码，内存不增加。SVG 仍按文本编辑，拖入、打开对话框与命令行保持原行为。系统没有默认应用时弹错误 toast。 |
 | 2026-12-01 | Windows 便携版数据目录：便携 zip 不再把设置留在 `%AppData%\ZPad`，而在 exe 同级创建 `zpad-data`，放 `settings.json`、会话、草稿、片段、统计 ID、日志和 mygo 的窗口状态 / 最近文件。判定读 `HKCU` 卸载项的 `InstallLocation` 是否等于 exe 所在目录，键不存在或指向别处才算便携版，读失败按安装版处理；目录不可写（`Program Files`、只读 U 盘、受控文件夹）回退 `%AppData%` 并写日志。安装版、macOS、Linux 与 dev 构建不变，`ZPAD_DATA_DIR` 可覆盖，不做老数据迁移。详见 [16-portable-data.md](./16-portable-data.md)。未发布。 |
 | 2026-12-02 | Markdown 预览大纲：预览时状态栏出现「文档大纲」按钮，悬停约 150ms 或点击打开，从按钮上方浮出标题列表（`ui.List` 只构建可见行），按级别缩进，点击跳转到对应标题；指针在图标或面板上保持，离开 250ms 后关闭，点击可固定。标题由 MyGo 的 `parser` 从预览文本提取，按 `Buffer.Version()` 缓存，关闭预览即清空，不常驻第二份解析；锚点用 `zpad-toc-<区块号>` 加 `Options.AnchorBlock`，重复标题也能精确跳转，现有 `#链接` 行为不变。超过 2 MB 不生成；不做滚动时当前章节高亮（MyGo 未暴露区块位置）。详见 [18-markdown-outline.md](./18-markdown-outline.md)。未发布。 |
+| 2026-12-02 | Linux 窗口外观：窗口创建后 `win.SetIcon` 设置 256×256 窗口图标（`resources/icon-window.png`，`resourcesExclude` 不复制到应用目录），修掉任务栏和标题栏的通用齿轮图标；`DrawsOwnMenuBar` 让 Linux 与 Windows 一样使用隐藏标题栏，菜单栏画在标题栏区域，系统窗口按钮由 GTK 覆盖在右上角。macOS 与 Windows 行为不变，回退只需去掉 Linux 分支。详见 [19-linux-window-chrome.md](./19-linux-window-chrome.md)。未发布。 |
 
 ## 环境
 

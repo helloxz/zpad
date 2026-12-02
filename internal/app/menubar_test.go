@@ -9,9 +9,9 @@ import (
 	"github.com/helloxz/zpad/locales"
 )
 
-// The window's menu bar is the title bar on Windows: its labels keep clear
-// of the window buttons at the right, and the toolbar below keeps its own
-// padding, not the buttons'.
+// The window's menu bar is the title bar on Windows and Linux: its labels
+// keep clear of the window buttons at the right, and the toolbar below keeps
+// its own padding, not the buttons'.
 func TestMenuBarSitsAboveTheToolbar(t *testing.T) {
 	const width, height = 1200, 800
 	a := New(settings.Default(), t.TempDir())
@@ -96,6 +96,19 @@ func TestSplitCentersBelowTheMenuBar(t *testing.T) {
 	want := halfSplit(700 - toolbarHeight - MenuBarHeight - statusBarHeight)
 	if math.Abs(float64(a.splitHeight-want)) > 0.5 {
 		t.Fatalf("split height %v, want %v", a.splitHeight, want)
+	}
+}
+
+// The Linux window draws its menu bar as the title bar too, as the Windows
+// one does; macOS keeps the system menu bar.
+func TestDrawsOwnMenuBar(t *testing.T) {
+	for _, goos := range []string{"windows", "linux"} {
+		if !DrawsOwnMenuBar(goos) {
+			t.Errorf("%s: the window draws no menu bar", goos)
+		}
+	}
+	if DrawsOwnMenuBar("darwin") {
+		t.Error("macOS drew a menu bar of its own")
 	}
 }
 

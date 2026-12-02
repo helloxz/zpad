@@ -198,7 +198,7 @@ hugo --minify                      # production，会请求 GitHub 取最新 rel
 - [ ] 对比表中英两种语言各 8 行，ZPad 列带底色高亮；手机（390px）下每行改成一张卡片，页面不横向滚动
 - [ ] 手机（390px）下导航、卡片、按钮、截图不溢出，截图单列；新增导航项按 `.hide-sm` 隐藏
 - [ ] 导航的「反馈」打开 GitHub 新建 issue 页面
-- [ ] 下载页每个平台两个按钮（Linux 为 deb / rpm）指向当前版本，安装说明含 sudo 与 `install.sh` 命令
+- [ ] 下载页每个平台两个按钮（Linux 为 deb / rpm）指向当前版本，安装说明的 apt / dnf 命令用当前 release 的文件名生成（不写版本号），另含 `install.sh` 命令
 - [ ] `/download/mac-arm64` 302 到当前版本 dmg，`/download/linux` 302 到当前版本 deb
 - [ ] 构建时取到最新 release：首屏胶囊、下载页版本 / 地址 / 大小、更新日志都来自它
 - [ ] `/changelog/` 与 `/en/changelog/` 各显示最近 10 个正式版本，按时间倒序，第一条带「最新」标记；超过 10 条不显示
@@ -226,4 +226,7 @@ hugo --minify                      # production，会请求 GitHub 取最新 rel
 - 2026-11-25：隐私政策去掉标题下那句 lead（页面直接从标题进日期）；顶部「反馈」与「GitHub」两个外链加 `nofollow`。
 - 2026-11-26：新增 `/changelog/` 与 `/en/changelog/` 更新日志页（`content/changelog.md|.en.md` + `_default/changelog.html` + `.timeline` 样式），构建时由 `partials/releases.html` 取 `releases?per_page=30`，过滤 prerelease 后展示最近 10 条；新增 `data/releases.json` 快照，`release_test.go` 校验结构与两份快照第一条一致。导航加「常见问题」锚到 `#faq`、「更新日志」进新页面；首页移除「最近更新」区块和 `changelog_*` front matter。英文页正文沿用 GitHub 原文并标注发布说明为中文。首页 FAQ 新增「ZPad 可以替代 VS Code、Zed 编辑器吗」中英各一条；更新日志顶部 / 底部「全部版本」外链加 `target="_blank"` 与 `rel="nofollow noopener"`。
 - 2026-12-01：应用新增可关闭的匿名使用统计，隐私政策补「应用内匿名使用统计」一节，首页 FAQ 与中英文案同步；统计字段、IP 保留 30 天与「设置 → 隐私」关闭入口三处保持一致。
+- 2026-12-02：Linux 安装说明改成命令指引：下载页的 Linux 一条加 `linux_install: true` 标记，`download.html` 据此从 release 数据生成 `sudo apt install ./<deb>` 与 `sudo dnf install ./<rpm>`（`$assets.linux_deb.name` / `linux_rpm.name`，不写版本号，`TestWebsiteHasNoHardcodedVersion` 仍通过）；另加一条说明不要双击 deb 交给「软件」——Debian 会停在详情页、没有安装按钮也不报错——并补卸载命令；tar.gz 与应用内自更新合到同一条。中英同步。
+- 2026-12-02：安装说明按系统分节：front matter 的 `notes` 由扁平列表改成 `title` + `items`，模板两层循环渲染 `h3` + `ul.install-notes`，顺序与上方下载卡一致，跨平台的自更新要求单独成「自更新」一节；`site.css` 加 `.note-group h3`（首节去掉上边距），`.install-notes` 下边距从 1.6rem 收到 0.9rem，`.notes` 的 46rem 宽度不变。中英同步，1920 与 390 宽度下检查过换行。
+- 2026-12-02：下载卡与安装说明统一成 Windows → macOS → Linux（模板里调整卡片顺序，front matter 调整 `notes` 分组顺序，英文同步）；`.page-head .lead` 的 `max-width` 从继承了 33em 的 `.lead` 改成 48em，下载页那句说明在中英两种语言、桌面宽度下都不再折行。
 - 说明：`analyticsScript` 留空即不加载任何统计脚本。
