@@ -22,6 +22,8 @@ notes:
       - text: "Linux 的 deb / rpm 装到 /opt，由包管理器更新，不参与应用内自更新。在下载目录里用终端安装："
         linux_install: true
       - text: "不要双击 deb 交给「软件」安装：Debian 等发行版会停在详情页、没有安装按钮也不报错，用上面的命令更可靠。卸载用 sudo apt remove zpad，rpm 为 sudo dnf remove zpad。"
+      - text: "Arch Linux 使用 Releases 里的 PKGBUILD 安装：把 PKGBUILD、对应版本的 zpad-*-linux-amd64.tar.gz、zpad-256x256.png 和 zpad-512x512.png 下载到同一目录，然后运行（由 pacman 管理，不参与应用内更新）："
+        code: "makepkg -si"
       - text: "其他发行版可以用 Releases 里的 tar.gz；想用应用内自更新，就用 install.sh 装到 ~/.local："
         code: "curl -fsSL https://github.com/helloxz/zpad/releases/latest/download/install.sh | sh"
   - title: "自更新"

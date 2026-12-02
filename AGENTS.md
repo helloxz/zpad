@@ -6,7 +6,7 @@ ZPad 是一个基于 MyGo 原生 UI 的轻量级文本 / 代码编辑器：单�
 
 - 仓库 `helloxz/zpad`，分支 `main`，Module `github.com/helloxz/zpad`
 - 应用名 ZPad，Bundle ID `com.xiaoz.zpad`，许可证 AGPL-3.0
-- macOS / Windows 已发布，Linux 提供 deb / rpm / tar.gz
+- macOS / Windows 已发布，Linux 提供 deb / rpm / tar.gz 和 Arch Linux 的 PKGBUILD
 - 版本只写在 `mygo.json`；官网 <https://zpad.xphub.dev>
 
 ## 技术栈
