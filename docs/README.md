@@ -26,6 +26,7 @@ ZPad 是一个基于 [MyGo](https://mygo.run/) 原生 UI 的轻量级文本 / �
 | [14-keyboard-shortcuts.md](./14-keyboard-shortcuts.md) | 自定义快捷键：8 个动作、录制、校验、冲突与恢复默认 |
 | [15-image-paste.md](./15-image-paste.md) | 粘贴图片：本地目录 / ImgURL、占位符、链接形态与设置对话框 |
 | [16-portable-data.md](./16-portable-data.md) | Windows 便携版数据目录：判定、`zpad-data`、回退与更新关系 |
+| [17-mygo-0.11.0.md](./17-mygo-0.11.0.md) | 升级记录：MyGo v0.11.0 的变更、行为差异、验证与回退 |
 
 ## 里程碑总览
 

@@ -10,8 +10,8 @@ ZPad 是基于 MyGo 原生 UI 的编辑器。不要凭记忆猜 MyGo 的组件�
 ## 查询顺序
 
 1. **项目锁定版本的本地源码（最高优先级）**
-   - 先看 `go.mod` 里的版本；当前是 `github.com/egoist/mygo v0.10.0`。
-   - `MOD="$(go env GOMODCACHE)/github.com/egoist/mygo@v0.10.0"`
+   - 先看 `go.mod` 里的版本；当前是 `github.com/egoist/mygo v0.11.0`。
+   - `MOD="$(go env GOMODCACHE)/github.com/egoist/mygo@v0.11.0"`
    - `go doc github.com/egoist/mygo/ui.Button`
    - `grep -rn "func Button(" "$MOD/ui" --include="*.go"`
    - 行为不确定时读实现和测试。
@@ -70,7 +70,7 @@ go doc github.com/egoist/mygo/ui.Button
 go doc github.com/egoist/mygo/ui/editor.State
 
 # 查源码
-MOD="$(go env GOMODCACHE)/github.com/egoist/mygo@v0.10.0"
+MOD="$(go env GOMODCACHE)/github.com/egoist/mygo@v0.11.0"
 grep -rn "func Button(" "$MOD/ui" --include="*.go"
 grep -rn "type State struct" "$MOD/ui/editor" --include="*.go"
 
