@@ -1,7 +1,7 @@
 {
   "name": "ZPad",
   "identifier": "com.xiaoz.zpad",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "out": "build",
   "resourcesExclude": ["icon.png"],
   "updates": {
@@ -11,6 +11,9 @@
   "i18n": {
     "dir": "locales",
     "source": "en"
+  },
+  "macos": {
+    "icon": "assets/AppIcon.icns"
   },
   "linux": {
     "maintainer": "xiaoz <xiaoz93@outlook.com>",
