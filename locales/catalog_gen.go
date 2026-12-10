@@ -2086,6 +2086,26 @@ func (msgs Messages) RestoreSessionDescription() string {
 	return Catalog.Format(msgs.locale, "restoreSessionDescription", nil)
 }
 
+// AlwaysOnTop says "Keep Window on Top"
+// in the language the app shows.
+func AlwaysOnTop() string { return In(i18n.Locale()).AlwaysOnTop() }
+
+// AlwaysOnTop says "Keep Window on Top"
+// in the language of msgs.
+func (msgs Messages) AlwaysOnTop() string {
+	return Catalog.Format(msgs.locale, "alwaysOnTop", nil)
+}
+
+// AlwaysOnTopDescription says "Keeps the window above other windows, for a note or a log you read while you work elsewhere. Press the shortcut again…"
+// in the language the app shows.
+func AlwaysOnTopDescription() string { return In(i18n.Locale()).AlwaysOnTopDescription() }
+
+// AlwaysOnTopDescription says "Keeps the window above other windows, for a note or a log you read while you work elsewhere. Press the shortcut again…"
+// in the language of msgs.
+func (msgs Messages) AlwaysOnTopDescription() string {
+	return Catalog.Format(msgs.locale, "alwaysOnTopDescription", nil)
+}
+
 // ConfirmClose says "Prompt to Save on Close"
 // in the language the app shows.
 func ConfirmClose() string { return In(i18n.Locale()).ConfirmClose() }

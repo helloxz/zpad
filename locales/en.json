@@ -253,6 +253,8 @@
   "sidebarDefaultDescription": "Show the sidebar when the app starts.",
   "restoreSession": "Restore Session on Launch",
   "restoreSessionDescription": "Restore the files, splits and scroll positions from the last launch.",
+  "alwaysOnTop": "Keep Window on Top",
+  "alwaysOnTopDescription": "Keeps the window above other windows, for a note or a log you read while you work elsewhere. Press the shortcut again, or the menu item, to let it back down.",
   "confirmClose": "Prompt to Save on Close",
   "confirmCloseDescription": "Ask before closing a file with unsaved changes.",
   "confirmCloseDisabledDescription": "Not used while unsaved content is kept: quitting keeps it instead.",

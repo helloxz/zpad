@@ -119,6 +119,11 @@ type Settings struct {
 	// pictures go, so the note is not repeated on every paste.
 	ImageNoticeShown bool `json:"imageNoticeShown"`
 
+	// AlwaysOnTop keeps the window above the other windows on the desktop:
+	// a scratch pad beside the documentation or a log it watches. It is off
+	// by default and lasts until the user turns it off.
+	AlwaysOnTop bool `json:"alwaysOnTop"`
+
 	// Shortcuts overrides the keys of the app's common actions, keyed by
 	// action id: "markdownPreview" and the like. A missing action keeps its
 	// default; an empty string gives it no key.

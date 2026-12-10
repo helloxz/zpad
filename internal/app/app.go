@@ -148,6 +148,9 @@ type App struct {
 	// button and the switch in settings can keep the native menu's check
 	// mark in step with the setting without rebuilding the menu.
 	softWrapItem *mygo.MenuItem
+	// alwaysOnTopItem is the Window menu's checkbox for keeping the window
+	// above the others, kept in step with the setting as softWrapItem is.
+	alwaysOnTopItem *mygo.MenuItem
 	// checkUpdates runs the update check, from the menu and the toolbar.
 	// It is a field because updater.CheckForUpdates panics when the plugin
 	// is not registered, as in the view tests.
@@ -481,6 +484,9 @@ func (a *App) Attach(win *mygo.Window) {
 	})
 	a.InstallMenu()
 	a.updateTitle()
+	// The window was created with the setting, but a restored session, a
+	// second instance or a test may hand over a window without it.
+	a.applyAlwaysOnTop()
 	if a.Settings.KeepUnsaved {
 		if a.drafts == nil {
 			if err := a.openDraftsStore(); err != nil {
@@ -1280,6 +1286,40 @@ func (a *App) syncSoftWrapMenu() {
 // it.
 func (a *App) softWrapShortcut() string {
 	return a.shortcutDisplay(shortcutSoftWrap)
+}
+
+// setAlwaysOnTop keeps the window above the other windows on the desktop,
+// or lets it back down, and saves the choice so the next launch opens the
+// same way. The switch in settings, the Window menu item and the shortcut
+// all come here.
+func (a *App) setAlwaysOnTop(on bool) {
+	if a.Settings.AlwaysOnTop == on {
+		return
+	}
+	a.Settings.AlwaysOnTop = on
+	a.applyAlwaysOnTop()
+	a.syncAlwaysOnTopMenu()
+	a.saveSettings()
+	a.update()
+}
+
+// applyAlwaysOnTop hands the setting to the window. The view tests build
+// the app without one, and a window a platform refuses keeps the setting
+// for when it can: SetAlwaysOnTop reports nothing.
+func (a *App) applyAlwaysOnTop() {
+	if a.win == nil {
+		return
+	}
+	a.win.SetAlwaysOnTop(a.Settings.AlwaysOnTop)
+}
+
+// syncAlwaysOnTopMenu keeps the Window menu's check mark on the setting,
+// whichever control changed it. Windows rebuilds its menus when one opens,
+// but the native menu bar macOS keeps installed needs this.
+func (a *App) syncAlwaysOnTopMenu() {
+	if a.alwaysOnTopItem != nil {
+		a.alwaysOnTopItem.SetChecked(a.Settings.AlwaysOnTop)
+	}
 }
 
 // setThemeID switches to the theme id, saves it and redraws. An unknown id

@@ -23,6 +23,7 @@ const (
 	shortcutToggleSidebar   shortcutAction = "toggleSidebar"
 	shortcutToggleSplit     shortcutAction = "toggleSplit"
 	shortcutSearchOpenFiles shortcutAction = "searchOpenFiles"
+	shortcutAlwaysOnTop     shortcutAction = "alwaysOnTop"
 )
 
 // shortcutScope says where an action runs: the window's shortcuts work
@@ -115,6 +116,14 @@ func init() {
 				a.openSearchPanel()
 			},
 		},
+		{
+			id:    shortcutAlwaysOnTop,
+			def:   "",
+			scope: shortcutApp,
+			run: func(a *App, _ *Tab) {
+				a.setAlwaysOnTop(!a.Settings.AlwaysOnTop)
+			},
+		},
 	}
 }
 
@@ -199,6 +208,8 @@ func (d shortcutDef) title() string {
 		return locales.ToggleSplit()
 	case shortcutSearchOpenFiles:
 		return locales.SearchInOpenFiles()
+	case shortcutAlwaysOnTop:
+		return locales.AlwaysOnTop()
 	}
 	return string(d.id)
 }
