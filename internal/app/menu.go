@@ -74,6 +74,16 @@ func (a *App) menuItems() []*mygo.MenuItem {
 	}}
 	a.softWrapItem = softWrapItem
 
+	// The checkbox shows in the View menu everywhere, and in the Window menu
+	// macOS gets as well, so each menu has its own item; the one the app
+	// keeps in step with the setting is the View menu's.
+	alwaysOnTopItem := func() *mygo.MenuItem {
+		return &mygo.MenuItem{Label: locales.AlwaysOnTop(), Type: mygo.MenuItemCheckbox, Accelerator: a.shortcutAccel(shortcutAlwaysOnTop), Checked: a.Settings.AlwaysOnTop, Click: func(*mygo.MenuItem, *mygo.Window) {
+			a.setAlwaysOnTop(!a.Settings.AlwaysOnTop)
+		}}
+	}
+	a.alwaysOnTopItem = alwaysOnTopItem()
+
 	viewMenu := []*mygo.MenuItem{
 		{Label: locales.ToggleSidebar(), Accelerator: a.shortcutAccel(shortcutToggleSidebar), Click: func(*mygo.MenuItem, *mygo.Window) { a.toggleSidebar() }},
 		{Label: locales.ToggleSplit(), Accelerator: a.shortcutAccel(shortcutToggleSplit), Click: func(*mygo.MenuItem, *mygo.Window) { a.toggleSplit() }},
@@ -82,6 +92,7 @@ func (a *App) menuItems() []*mygo.MenuItem {
 			{Label: locales.SplitTopBottom(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openSplit(true) }},
 		}},
 		softWrapItem,
+		a.alwaysOnTopItem,
 		{Label: locales.Refresh(), Click: func(*mygo.MenuItem, *mygo.Window) { a.refreshTree() }},
 		{Label: locales.FindEllipsis(), Click: func(*mygo.MenuItem, *mygo.Window) { a.findActive() }},
 		{Label: locales.ReplaceEllipsis(), Click: func(*mygo.MenuItem, *mygo.Window) {
@@ -154,6 +165,7 @@ func (a *App) menuItems() []*mygo.MenuItem {
 	if runtime.GOOS == "darwin" {
 		items = append(items, &mygo.MenuItem{Label: locales.MenuWindow(), Submenu: []*mygo.MenuItem{
 			{Role: mygo.RoleMinimize, Label: locales.Minimize()},
+			alwaysOnTopItem(),
 		}})
 	}
 	// RoleAppMenu is macOS only, so the other platforms get their About in

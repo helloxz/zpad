@@ -110,6 +110,10 @@ func main() {
 			MinWidth:  800,
 			MinHeight: 520,
 			StateKey:  "main",
+			// A window the user pinned stays above the others from its
+			// first frame, rather than dropping back below them and
+			// rising again.
+			AlwaysOnTop: s.AlwaysOnTop,
 			Content: ui.View(func(c *ui.Context) {
 				start := time.Now()
 				a.View(c)

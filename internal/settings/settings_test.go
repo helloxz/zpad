@@ -56,6 +56,14 @@ func TestVimModeDefaultsOff(t *testing.T) {
 	}
 }
 
+// Keeping the window above the others is a choice the user makes, so a
+// first launch and an upgrade leave it off.
+func TestAlwaysOnTopDefaultsOff(t *testing.T) {
+	if Default().AlwaysOnTop {
+		t.Fatal("the window is always on top by default")
+	}
+}
+
 // Whitespace shows within selections by default, as VS Code and Sublime do.
 func TestWhitespaceDefaultsToSelection(t *testing.T) {
 	if got := Default().Whitespace; got != "selection" {

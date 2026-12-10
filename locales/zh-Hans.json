@@ -221,6 +221,8 @@
   "sidebarDefaultDescription": "启动时自动展开侧栏。",
   "restoreSession": "启动时恢复会话",
   "restoreSessionDescription": "启动时恢复上次打开的文件、分栏和滚动位置。",
+  "alwaysOnTop": "窗口置顶",
+  "alwaysOnTopDescription": "让窗口始终浮在其他窗口之上，方便一边看文档、日志一边改东西。再按一次快捷键或菜单项即可取消。",
   "confirmClose": "关闭时提示保存",
   "confirmCloseDescription": "关闭未保存的文件前先询问。",
   "confirmCloseDisabledDescription": "「退出时保留更改」开启时不生效：退出会保留内容而不是提示保存。",

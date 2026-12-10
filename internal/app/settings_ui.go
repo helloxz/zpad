@@ -170,11 +170,13 @@ func (a *App) settingsAppearance(c *ui.Context, t *ui.Theme) {
 					a.setThemeID(themeIDFromLabel(label))
 				}, themeOptionParts)
 		})
-		a.settingRow(c, t, locales.Language(), locales.LanguageDescription(), true, func() {
+		a.settingRow(c, t, locales.Language(), locales.LanguageDescription(), false, func() {
 			a.selectSetting(c, t, locales.Language(), a.languageLabel(a.Settings.Language), languageLabels(), func(label string) {
 				a.setLanguage(languageTag(label))
 			})
 		})
+		a.switchSettingAction(c, t, locales.AlwaysOnTop(), locales.AlwaysOnTopDescription(),
+			&a.Settings.AlwaysOnTop, true, false, a.alwaysOnTopChanged)
 	})
 }
 
@@ -406,6 +408,14 @@ func (a *App) settingsPrivacy(c *ui.Context, t *ui.Theme) {
 		a.switchSettingAction(c, t, locales.UsageStats(), locales.UsageStatsDescription(),
 			&a.Settings.UsageStats, true, false, a.syncStats)
 	})
+}
+
+// alwaysOnTopChanged hands a changed switch to the window at once: the
+// switch writes the setting, and the window has to follow it rather than
+// wait for the next launch.
+func (a *App) alwaysOnTopChanged() {
+	a.applyAlwaysOnTop()
+	a.syncAlwaysOnTopMenu()
 }
 
 // selectSetting draws a drop-down whose options show the pointing hand,
