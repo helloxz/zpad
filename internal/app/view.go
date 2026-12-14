@@ -341,10 +341,12 @@ func (a *App) sidebarTabButton(c *ui.Context, t *ui.Theme, label string, tab int
 	}
 	if b.Clicked() && !active {
 		a.sidebarTab = tab
-		if tab == sidebarHome && a.dirTree != nil {
+		switch tab {
+		case sidebarWorkspace:
+			a.refreshTreeAsync(true)
+		case sidebarHome:
 			// Other programs change the home folder while the tab is away.
-			a.dirTree.Refresh()
-			a.dirGeneration++
+			a.refreshTreeAsync(false)
 		}
 		a.update()
 	}

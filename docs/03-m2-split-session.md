@@ -393,6 +393,15 @@ type closeRequest struct {
 - UI 与文案：新增 `iconPin`；已固定标签右侧的 `×` 替换为强调色图钉按钮（悬停提示「取消固定」，点击取消固定）；标签右键菜单顶部增加「固定标签 / 取消固定」，显式「关闭标签」允许直接关闭固定标签，某侧无非固定标签时对应「关闭左侧 / 右侧标签」置灰，编辑器正文右键「关闭标签」同步置灰；原预览标签 `keepTabOpen` 中文改为「保留标签」以区分概念。不做横向滚动吸顶、纯图标窄标签、额外设置项或默认快捷键。
 - 测试：`internal/session/session_test.go` 补全 `Pinned` 往返；新增 `internal/app/pin_tab_test.go` 覆盖右键/图钉切换、预览标签固定记入最近文件、全路径关闭拦截（快捷键、中键、菜单置灰、批量关闭、Vim `:q`/`:wq`）、删文件关闭、分区拖拽、跨栏移动、分屏合并及会话持久化与乱序规范化。
 
+### 后续增强：工作区聚焦自动刷新（2026-12-14）
+
+不引入常驻递归文件系统监听，改由窗口重新聚焦与侧栏切回按需在后台增量刷新工作区目录树，兼顾体验与轻量低内存定位：
+
+- `internal/files` 新增无状态快照读取 `ReadDirs`（复用原有过滤与自然排序规则，可安全跑在后台 goroutine）与主线程差异合并 `Tree.Apply`：只重读根目录与当前可见展开目录，并顺手淘汰已折叠目录的旧缓存（下次展开直接读盘）；仅当已缓存目录的条目或文件/目录类型确实变化时返回 `true`。
+- 触发时机：`win.OnFocus`（复用于外部变更检测）、侧栏切回「工作区 / 目录」标签、重新展开侧栏时走 `refreshTreeAsync` 后台读取，经 `mygo.RunOnMain` 回主线程合并并在有变化时才递增 generation 与重绘（无变化零重绘）；目录标签仅在当前展示于屏幕上时随窗口聚焦刷新。
+- 边界处理：外部删除已展开子目录时同步从 `OutlineState.Open` 清理；切走工作区或切换显示隐藏文件时丢弃过期快照；`OutlineState` 键追踪保持原有选中文件不跳位；顺手补上应用内「保存新建文件 / 另存为 / 重建已删文件」后的树刷新。
+- 测试：`internal/files/tree_test.go` 新增 `TestReadDirsAndApply`，`internal/app/sidebar_test.go` 新增 `TestWorkspaceRefreshesOnFocus`、`TestWorkspaceRefreshesOnTabSwitchAndSidebarOpen`、`TestWorkspaceFocusRefreshKeepsSelectedItem`、`TestHomeTabRefreshesOnFocusOnlyWhenShown`。
+
 ## 9. 签收
 | 项目 | 内容 |
 | --- | --- |

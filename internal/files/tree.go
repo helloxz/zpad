@@ -4,9 +4,18 @@ package files
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 )
+
+// DirSnapshot holds the sorted entries and directory flags read for one
+// directory off the UI thread.
+type DirSnapshot struct {
+	Items []string
+	Dirs  map[string]bool
+	Exist bool
+}
 
 // Tree caches the children of the directories opened in the sidebar.
 // Children are read on demand and cached until Refresh.
@@ -84,31 +93,103 @@ func (t *Tree) IsDir(path string) bool {
 	return info.IsDir()
 }
 
+// ReadDirs reads each directory in dirs using the same filtering and natural
+// sorting as Tree. It does not touch any Tree, so callers can run it in a
+// background goroutine and merge the result on the UI thread with Tree.Apply.
+func ReadDirs(dirs []string, showHidden bool) map[string]DirSnapshot {
+	snaps := make(map[string]DirSnapshot, len(dirs))
+	for _, dir := range dirs {
+		if _, seen := snaps[dir]; seen {
+			continue
+		}
+		snaps[dir] = readDir(dir, showHidden)
+	}
+	return snaps
+}
+
+// Apply merges snapshots read by ReadDirs into t on the UI thread. Directories
+// not in snaps (such as collapsed folders) are evicted from the cache so they
+// will be read fresh when opened next. It reports whether any previously cached
+// directory in snaps changed its entries or directory flags.
+func (t *Tree) Apply(snaps map[string]DirSnapshot) bool {
+	changed := false
+	for dir, snap := range snaps {
+		oldItems, hadCache := t.cache[dir]
+		if !hadCache {
+			continue
+		}
+		if !slices.Equal(oldItems, snap.Items) {
+			changed = true
+			continue
+		}
+		for _, p := range snap.Items {
+			oldDir, ok := t.dirs[p]
+			if !ok || oldDir != snap.Dirs[p] {
+				changed = true
+				break
+			}
+		}
+	}
+
+	nextCache := make(map[string][]string, len(snaps))
+	nextDirs := make(map[string]bool)
+	if rootSnap, ok := snaps[t.root]; ok && rootSnap.Exist {
+		nextDirs[t.root] = true
+	}
+	for dir, snap := range snaps {
+		if snap.Exist || dir == t.root {
+			nextCache[dir] = snap.Items
+		}
+		for p, isDir := range snap.Dirs {
+			nextDirs[p] = isDir
+		}
+	}
+	t.cache = nextCache
+	t.dirs = nextDirs
+	return changed
+}
+
 func (t *Tree) load(dir string) []string {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
+	snap := readDir(dir, t.showHidden)
+	if !snap.Exist {
 		t.cache[dir] = nil
 		return nil
 	}
+	for p, isDir := range snap.Dirs {
+		t.dirs[p] = isDir
+	}
+	t.cache[dir] = snap.Items
+	return snap.Items
+}
+
+func readDir(dir string, showHidden bool) DirSnapshot {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return DirSnapshot{}
+	}
 	items := make([]string, 0, len(entries))
+	dirs := make(map[string]bool, len(entries))
 	for _, e := range entries {
 		name := e.Name()
-		if shouldSkip(name, t.showHidden) {
+		if shouldSkip(name, showHidden) {
 			continue
 		}
 		path := filepath.Join(dir, name)
-		t.dirs[path] = e.IsDir()
+		dirs[path] = e.IsDir()
 		items = append(items, path)
 	}
 	sort.Slice(items, func(i, j int) bool {
-		di, dj := t.dirs[items[i]], t.dirs[items[j]]
+		di, dj := dirs[items[i]], dirs[items[j]]
 		if di != dj {
 			return di
 		}
 		return compareNames(filepath.Base(items[i]), filepath.Base(items[j])) < 0
 	})
-	t.cache[dir] = items
-	return items
+	return DirSnapshot{
+		Items: items,
+		Dirs:  dirs,
+		Exist: true,
+	}
 }
 
 func shouldSkip(name string, showHidden bool) bool {

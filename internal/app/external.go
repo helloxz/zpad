@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+	"github.com/helloxz/zpad/internal/files"
 	"github.com/helloxz/zpad/locales"
 )
 
@@ -119,4 +121,89 @@ func (a *App) reloadExternal(doc *Document) {
 			a.SetToast(locales.Reloaded())
 		}
 	})
+}
+
+// refreshSidebarOnFocus re-reads the workspace tree (and the Home tree while
+// it is on screen) off the UI thread so entries added or removed outside ZPad
+// appear when the user returns to the window without a manual refresh.
+func (a *App) refreshSidebarOnFocus() {
+	if a.tree != nil {
+		a.refreshTreeAsync(true)
+	}
+	if a.dirTree != nil && a.Settings.SidebarOpen && a.sidebarTab == sidebarHome {
+		a.refreshTreeAsync(false)
+	}
+}
+
+// refreshTreeAsync reads the root and visibly open folders of either the
+// workspace tree or the Home tree off the UI thread and merges the result back
+// on the main thread, redrawing only when visible entries actually changed.
+func (a *App) refreshTreeAsync(workspace bool) {
+	treePtr := &a.tree
+	state := &a.treeState
+	gen := &a.treeGeneration
+	refreshing := &a.treeRefreshing
+	if !workspace {
+		treePtr = &a.dirTree
+		state = &a.dirState
+		gen = &a.dirGeneration
+		refreshing = &a.dirRefreshing
+	}
+	tree := *treePtr
+	if *refreshing || tree == nil || tree.Root() == "" {
+		return
+	}
+	root := tree.Root()
+	showHidden := tree.ShowHidden()
+	dirs := visibleOpenDirs(root, state)
+	*refreshing = true
+
+	a.runFileWork(func() {
+		snaps := files.ReadDirs(dirs, showHidden)
+		apply := func() {
+			*refreshing = false
+			if *treePtr != tree || tree.ShowHidden() != showHidden {
+				return
+			}
+			for dir, snap := range snaps {
+				if !snap.Exist && dir != root {
+					state.Open.Remove(dir)
+				}
+			}
+			if tree.Apply(snaps) {
+				*gen++
+				a.update()
+			}
+		}
+		if a.win == nil {
+			apply()
+			return
+		}
+		mygo.RunOnMain(apply)
+	})
+}
+
+// visibleOpenDirs returns root followed by every directory in state.Open that
+// is currently visible under root (every ancestor up to root is also open).
+func visibleOpenDirs(root string, state *ui.OutlineState[string]) []string {
+	dirs := []string{root}
+	if state == nil {
+		return dirs
+	}
+	for p := range state.Open.All() {
+		if p == root || !pathWithin(p, root) {
+			continue
+		}
+		visible := true
+		for prev, parent := p, filepath.Dir(p); parent != root && parent != prev; prev, parent = parent, filepath.Dir(parent) {
+			if !state.Open.Has(parent) {
+				visible = false
+				break
+			}
+		}
+		if visible {
+			dirs = append(dirs, p)
+		}
+	}
+	return dirs
 }

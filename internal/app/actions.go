@@ -690,6 +690,7 @@ func (a *App) saveTab(tab *Tab, saveAs bool, then func()) {
 			}
 		}
 
+		recreated := false
 		if !saveAs && tab.doc.Path != "" {
 			if _, statErr := os.Stat(path); errors.Is(statErr, os.ErrNotExist) {
 				res, err := mygo.Dialog.Message(mygo.MessageOptions{
@@ -704,6 +705,7 @@ func (a *App) saveTab(tab *Tab, saveAs bool, then func()) {
 				if err != nil || res.Button != 0 {
 					return
 				}
+				recreated = true
 			}
 		}
 
@@ -722,6 +724,7 @@ func (a *App) saveTab(tab *Tab, saveAs bool, then func()) {
 			modTime = info.ModTime()
 		}
 		a.onUI(func() {
+			oldPath := tab.doc.Path
 			tab.doc.Path = path
 			tab.doc.ID = path
 			tab.doc.Size = written
@@ -734,6 +737,9 @@ func (a *App) saveTab(tab *Tab, saveAs bool, then func()) {
 			tab.doc.Buffer.MarkSaved()
 			a.forgetDraft(tab.doc)
 			a.recordRecentFile(path)
+			if oldPath != path || recreated {
+				a.refreshTrees()
+			}
 			a.updateTitle()
 			if then != nil {
 				then()

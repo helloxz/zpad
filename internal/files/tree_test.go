@@ -91,6 +91,75 @@ func TestShowHidden(t *testing.T) {
 	}
 }
 
+func TestReadDirsAndApply(t *testing.T) {
+	root := t.TempDir()
+	sub := filepath.Join(root, "sub")
+	closed := filepath.Join(root, "closed")
+	mustWrite(t, filepath.Join(root, "a.txt"))
+	mustWrite(t, filepath.Join(sub, "in.txt"))
+	mustWrite(t, filepath.Join(closed, "old.txt"))
+
+	tr := New(root, false)
+	_ = tr.Roots()
+	_ = tr.Children(sub)
+	_ = tr.Children(closed)
+
+	// Unchanged root + open dir reports no change, while evicting collapsed
+	// cached directories so they read fresh when opened later.
+	snaps := ReadDirs([]string{root, sub}, false)
+	if tr.Apply(snaps) {
+		t.Fatal("Apply reported change when nothing changed on disk")
+	}
+
+	// External addition inside the evicted collapsed folder is seen on demand.
+	mustWrite(t, filepath.Join(closed, "new.txt"))
+	if got := tr.Children(closed); len(got) != 2 {
+		t.Fatalf("collapsed folder children %v, want 2 fresh entries", got)
+	}
+
+	// External addition at root and inside an open folder triggers change.
+	mustWrite(t, filepath.Join(root, "b.txt"))
+	mustWrite(t, filepath.Join(sub, "more.txt"))
+	snaps = ReadDirs([]string{root, sub}, false)
+	if !tr.Apply(snaps) {
+		t.Fatal("Apply did not report external additions")
+	}
+	if len(tr.Roots()) != 4 {
+		t.Fatalf("roots %v, want 4 entries", tr.Roots())
+	}
+	if len(tr.Children(sub)) != 2 {
+		t.Fatalf("sub children %v, want 2 entries", tr.Children(sub))
+	}
+
+	// Replacing a file with a directory of the same name flips IsDir.
+	swap := filepath.Join(root, "b.txt")
+	if err := os.Remove(swap); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(swap, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	snaps = ReadDirs([]string{root, sub}, false)
+	if !tr.Apply(snaps) {
+		t.Fatal("Apply did not report file-to-dir replacement")
+	}
+	if !tr.IsDir(swap) {
+		t.Fatalf("IsDir(%q) = false, want true", swap)
+	}
+
+	// Deleting an open subfolder marks its snapshot non-existent.
+	if err := os.RemoveAll(sub); err != nil {
+		t.Fatal(err)
+	}
+	snaps = ReadDirs([]string{root, sub}, false)
+	if snaps[sub].Exist {
+		t.Fatal("deleted subdir snapshot reported Exist=true")
+	}
+	if !tr.Apply(snaps) {
+		t.Fatal("Apply did not report deleted subdir")
+	}
+}
+
 func mustWrite(t *testing.T, path string) {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {

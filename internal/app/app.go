@@ -206,6 +206,7 @@ type App struct {
 	treeState      ui.OutlineState[string]
 	treeSelected   int
 	treeGeneration uint64
+	treeRefreshing bool
 	sidebarTab     int
 	// The Home tab's tree, rooted at the user's home folder: its own
 	// expansion and choice so that it never shares the workspace's.
@@ -214,6 +215,7 @@ type App struct {
 	dirState      ui.OutlineState[string]
 	dirSelected   int
 	dirGeneration uint64
+	dirRefreshing bool
 
 	left       Pane
 	right      Pane
@@ -520,7 +522,10 @@ func (a *App) Attach(win *mygo.Window) {
 	// menu bar unless they ask for one.
 	a.customMenuBar = DrawsOwnMenuBar(runtime.GOOS)
 	win.OnClose(a.onWindowClose)
-	win.OnFocus(func() { a.checkExternalChanges() })
+	win.OnFocus(func() {
+		a.checkExternalChanges()
+		a.refreshSidebarOnFocus()
+	})
 	win.OnFileDrop(func(e *mygo.FileDropEvent) {
 		a.OpenPaths(e.Paths)
 	})
@@ -1374,6 +1379,9 @@ func (a *App) closeWorkspace() {
 
 func (a *App) toggleSidebar() {
 	a.Settings.SidebarOpen = !a.Settings.SidebarOpen
+	if a.Settings.SidebarOpen {
+		a.refreshSidebarOnFocus()
+	}
 	a.saveSettings()
 	a.saveSession()
 	a.update()
