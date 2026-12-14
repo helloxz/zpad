@@ -211,7 +211,7 @@ func TestMinifiedLongLineAndReadOnlySkipHighlight(t *testing.T) {
 		t.Fatal("minified single-line JS still enabled syntax highlighting")
 	}
 
-	// 2. Oversized read-only Go file (< 500k lines, > 1 MB limit) skips highlighting.
+	// 2. Oversized read-only Go file (< 1M lines, > 1 MB limit) skips highlighting.
 	bigGo := filepath.Join(dir, "generated.go")
 	if err := os.WriteFile(bigGo, bytes.Repeat([]byte("var x = 1234567890\n"), 70_000), 0o644); err != nil {
 		t.Fatal(err)
@@ -346,8 +346,8 @@ func TestHardMax200MBAnd100MBReadOnlyGuard(t *testing.T) {
 	// 2. Editable > 20 MB file (with LargeFileMB = 50) still skips highlight,
 	// soft wrap, and periodic full-file drafts, while remaining in unbackedDirtyDocs.
 	midGo := filepath.Join(dir, "mid21mb.go")
-	line := bytes.Repeat([]byte("var x = 1234567890 // padding to keep lines under 500k\n"), 2) // 110 B
-	if err := os.WriteFile(midGo, bytes.Repeat(line, 205_000), 0o644); err != nil {             // ~21.5 MB, 410k lines
+	line := bytes.Repeat([]byte("var x = 1234567890 // padding to keep lines under 1M\n"), 2) // 108 B
+	if err := os.WriteFile(midGo, bytes.Repeat(line, 205_000), 0o644); err != nil {           // ~21.5 MB, 410k lines
 		t.Fatal(err)
 	}
 	s := settings.Default()

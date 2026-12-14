@@ -2006,11 +2006,11 @@ func (msgs Messages) LargeFileThreshold() string {
 	return Catalog.Format(msgs.locale, "largeFileThreshold", nil)
 }
 
-// LargeFileDescription says "Open files larger than this read-only."
+// LargeFileDescription says "Open files larger than this or over 1,000,000 lines read-only."
 // in the language the app shows.
 func LargeFileDescription() string { return In(i18n.Locale()).LargeFileDescription() }
 
-// LargeFileDescription says "Open files larger than this read-only."
+// LargeFileDescription says "Open files larger than this or over 1,000,000 lines read-only."
 // in the language of msgs.
 func (msgs Messages) LargeFileDescription() string {
 	return Catalog.Format(msgs.locale, "largeFileDescription", nil)
@@ -2992,6 +2992,16 @@ func FileTooLarge(mb int) string { return In(i18n.Locale()).FileTooLarge(mb) }
 // in the language of msgs.
 func (msgs Messages) FileTooLarge(mb int) string {
 	return Catalog.Format(msgs.locale, "fileTooLarge", map[string]any{"mb": mb})
+}
+
+// FileTooManyLines says "Files with more than 1,000,000 lines open read-only"
+// in the language the app shows.
+func FileTooManyLines() string { return In(i18n.Locale()).FileTooManyLines() }
+
+// FileTooManyLines says "Files with more than 1,000,000 lines open read-only"
+// in the language of msgs.
+func (msgs Messages) FileTooManyLines() string {
+	return Catalog.Format(msgs.locale, "fileTooManyLines", nil)
 }
 
 // FileExceedsMax says "Files larger than {mb} MB cannot be opened"

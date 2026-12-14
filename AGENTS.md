@@ -32,7 +32,7 @@ go tool mygo build        # 打包
 - UI / App 状态只在主线程改；文件 IO 与原生对话框在 goroutine，完成后 `win.Update` 回主线程。
 - 同一文件跨栏共享 `*Document`，每个标签各自持有 `editor.State`。
 - 保存用原子写，保留原文件权限、编码、BOM、行尾。
-- 超过 20 MB 或 50 万行的文件只读打开。
+- 超过 20 MB 或 100 万行的文件只读打开。
 - 用户可见文案必须进两个 catalog 并重新 generate，禁止硬编码。
 - 主题颜色只走 `internal/theme`，不在 view 里写死色值。
 - 版本只从 `mygo.json` 读，代码里不再写第二份；发布产物沿用 `mygo build` 默认命名。

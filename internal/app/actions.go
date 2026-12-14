@@ -281,7 +281,7 @@ func (a *App) loadPaths(paths []string, paneIdx int, preview bool) {
 			}
 			asked := false
 			if info.Size() > maxBytes {
-				if !a.confirmLargeFile(path, maxMB) {
+				if !a.confirmLargeFile(path, locales.FileTooLarge(maxMB)) {
 					a.endLoading(path)
 					continue
 				}
@@ -297,7 +297,11 @@ func (a *App) loadPaths(paths []string, paneIdx int, preview bool) {
 				formatSize(doc.Size), doc.Buffer.LineCount(), doc.ReadOnly,
 				time.Since(started).Round(time.Millisecond))
 			if doc.ReadOnly && !asked {
-				if !a.confirmLargeFile(path, maxMB) {
+				reason := locales.FileTooLarge(maxMB)
+				if doc.Size <= maxBytes && doc.Buffer.LineCount() > maxLines {
+					reason = locales.FileTooManyLines()
+				}
+				if !a.confirmLargeFile(path, reason) {
 					a.endLoading(path)
 					continue
 				}
@@ -319,12 +323,16 @@ func (a *App) loadPaths(paths []string, paneIdx int, preview bool) {
 	go read()
 }
 
-func (a *App) confirmLargeFile(path string, maxMB int) bool {
-	res, err := mygo.Dialog.Message(mygo.MessageOptions{
+// confirmMessageDialog is mygo.Dialog.Message, a variable so tests can inspect
+// prompts without opening a native modal dialog.
+var confirmMessageDialog = mygo.Dialog.Message
+
+func (a *App) confirmLargeFile(path, reason string) bool {
+	res, err := confirmMessageDialog(mygo.MessageOptions{
 		Parent:        a.win,
 		Type:          mygo.MessageInfo,
 		Message:       locales.LargeFileQuestion(),
-		Detail:        filepath.Base(path) + " · " + locales.FileTooLarge(maxMB),
+		Detail:        filepath.Base(path) + " · " + reason,
 		Buttons:       []string{locales.OpenReadOnly(), locales.Cancel()},
 		DefaultButton: 0,
 		CancelButton:  1,

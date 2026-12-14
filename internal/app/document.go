@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	maxLines          = 500_000
+	maxLines          = 1_000_000
 	maxHighlightLine  = 128 << 10
 	largeDegradeBytes = 20 << 20
 	hardMaxFileMB     = 200
@@ -140,7 +140,7 @@ func (d *Document) applyLanguage(lang *editor.Language, name string) {
 }
 
 // noSoftWrap reports whether soft wrapping is skipped on d: read-only files
-// and files past the 20 MB / 500k-line threshold keep unwrapped lines to
+// and files past the 20 MB / 1M-line threshold keep unwrapped lines to
 // avoid full-document width scans and per-line wrap tables.
 func (d *Document) noSoftWrap() bool {
 	return d.ReadOnly || d.Buffer.Len() > largeDegradeBytes || d.Buffer.LineCount() > maxLines

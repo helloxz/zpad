@@ -245,7 +245,7 @@
   "defaultLineEnding": "Default Line Ending",
   "lineEndingDescription": "Line ending for new files.",
   "largeFileThreshold": "Large File Threshold",
-  "largeFileDescription": "Open files larger than this read-only.",
+  "largeFileDescription": "Open files larger than this or over 1,000,000 lines read-only.",
   "workspaceSection": "Workspace",
   "previewTabs": "Preview Tab on Click",
   "previewTabsDescription": "A file clicked in the workspace tree opens as a preview tab: the next click replaces it, and a double click, an edit or a save keeps it. Off, every click opens the file for good.",
@@ -486,6 +486,7 @@
       }
     }
   },
+  "fileTooManyLines": "Files with more than 1,000,000 lines open read-only",
   "fileExceedsMax": "Files larger than {mb} MB cannot be opened",
   "@fileExceedsMax": {
     "placeholders": {
