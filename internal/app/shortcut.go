@@ -361,7 +361,7 @@ func (a *App) MenuShortcut(it *ui.MenuItem, id shortcutAction) *ui.MenuItem {
 func (a *App) shortcutsAllowed() bool {
 	return a.shortcutCapture == "" &&
 		!a.showSettings && !a.aboutOpen && !a.renameOpen && !a.createOpen && !a.diffOpen &&
-		!a.imageOpen
+		!a.imageOpen && !a.recentWorkspacesOpen
 }
 
 // handleAppShortcuts runs the window's actions whose keys were pressed. A

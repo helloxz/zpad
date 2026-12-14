@@ -42,6 +42,10 @@ func (a *App) View(c *ui.Context) {
 	c.SetMenuPresentation(ui.PopoverMenus)
 	if a.shortcutsAllowed() {
 		a.handleAppShortcuts(c)
+		// Open Recent Workspace keeps its fixed file-menu shortcut.
+		if c.Shortcut(ui.Cmd|ui.Alt, ui.KeyO) && !c.ShortcutRepeated() {
+			a.openRecentWorkspaces()
+		}
 		// Open in Browser keeps its fixed key; it is not in the settings'
 		// customizable actions.
 		if c.Shortcut(ui.Cmd|ui.Shift, ui.KeyB) && !c.ShortcutRepeated() {
@@ -67,7 +71,7 @@ func (a *App) View(c *ui.Context) {
 		// the window take the key first, as overlays. A Vim editor takes
 		// Escape itself, as it leaves insert or visual mode.
 		if !a.searchOpen && !a.vimCmdOpen && !a.snippetsOpen && !a.snippetEditOpen &&
-			!a.groupEditOpen && c.Shortcut(0, ui.KeyEscape) && !c.ShortcutRepeated() {
+			!a.groupEditOpen && !a.recentWorkspacesOpen && c.Shortcut(0, ui.KeyEscape) && !c.ShortcutRepeated() {
 			tab := a.activeTab()
 			switch {
 			case a.Settings.VimMode && tab != nil && tab.vim != nil && !tab.preview && tab.state.Focused():
@@ -120,6 +124,7 @@ func (a *App) View(c *ui.Context) {
 				a.renameModal(c, t)
 				a.createModal(c, t)
 				a.searchModal(c, t)
+				a.recentWorkspacesModal(c, t)
 				a.snippetsModal(c, t)
 				a.snippetEditModal(c, t)
 				a.groupEditModal(c, t)
@@ -375,12 +380,21 @@ func (a *App) sidebarMenuButton(c *ui.Context, t *ui.Theme) {
 			m.Separator()
 			// The workspace has a close of its own: without it the only
 			// way back is another folder or closing the whole sidebar.
-			if a.sidebarTab == sidebarWorkspace && a.root != "" {
-				if m.Item(locales.OpenWorkspace()).Chosen() {
-					a.OpenWorkspaceDialog()
-				}
-				if m.Item(locales.CloseWorkspace()).Chosen() {
-					a.closeWorkspace()
+			if a.sidebarTab == sidebarWorkspace {
+				if a.root != "" {
+					if m.Item(locales.OpenWorkspace()).Chosen() {
+						a.OpenWorkspaceDialog()
+					}
+					if m.Item(locales.OpenRecentWorkspacesEllipsis()).Chosen() {
+						a.openRecentWorkspaces()
+					}
+					if m.Item(locales.CloseWorkspace()).Chosen() {
+						a.closeWorkspace()
+					}
+				} else if a.hasRecentWorkspaces() {
+					if m.Item(locales.OpenRecentWorkspacesEllipsis()).Chosen() {
+						a.openRecentWorkspaces()
+					}
 				}
 			}
 		}
@@ -592,6 +606,11 @@ func (a *App) treePanel(c *ui.Context, t *ui.Theme, tp treePane) {
 			ui.Text(c, locales.NoFolder()).FontSize(12).TextColor(t.TextMuted)
 			if ui.Button(c, locales.OpenFolder()).Cursor(ui.CursorPointer).Clicked() {
 				a.OpenFolderDialog()
+			}
+			if a.hasRecentWorkspaces() {
+				if ui.Button(c, locales.OpenRecentWorkspaces()).Cursor(ui.CursorPointer).Clicked() {
+					a.openRecentWorkspaces()
+				}
 			}
 		})
 		return

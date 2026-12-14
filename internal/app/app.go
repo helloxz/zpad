@@ -19,6 +19,7 @@ import (
 	"github.com/helloxz/zpad/internal/draft"
 	"github.com/helloxz/zpad/internal/files"
 	"github.com/helloxz/zpad/internal/imgurl"
+	"github.com/helloxz/zpad/internal/recent"
 	"github.com/helloxz/zpad/internal/settings"
 	"github.com/helloxz/zpad/internal/snippets"
 	"github.com/helloxz/zpad/internal/stats"
@@ -329,6 +330,16 @@ type App struct {
 	snippetsList  ui.ListState
 	snippetsGroup int
 
+	// Recent workspaces store and modal switcher state.
+	recentWorkspaces      *recent.Store
+	recentWorkspacesOpen  bool
+	recentWorkspacesFocus bool
+	recentWorkspacesQuery string
+	recentWorkspacesRows  []string
+	recentWorkspacesSel   int
+	recentWorkspacesList  ui.ListState
+	recentWorkspacesHome  string
+
 	snippetEditOpen    bool
 	snippetEditGroupID string
 	snippetEditID      string
@@ -377,24 +388,25 @@ func New(s settings.Settings, settingsDir string) *App {
 	s.Theme = theme.Normalize(s.Theme)
 	def := theme.Resolve(s.Theme, false)
 	a := &App{
-		Settings:          s,
-		SettingsDir:       settingsDir,
-		LogPath:           filepath.Join(settingsDir, LogName),
-		Dark:              def.Dark,
-		treeSelected:      -1,
-		left:              Pane{active: -1},
-		right:             Pane{active: -1},
-		splitWidth:        600,
-		splitHeight:       500,
-		snippetsGroup:     -1,
-		snippetsSel:       -1,
-		fontSize:          float64(s.FontSize),
-		lineHeight:        float64(s.LineHeight),
-		loadingPaths:      map[string]bool{},
-		pinPending:        map[string]bool{},
-		imageResults:      make(chan imageResult, 16),
-		imageAlbumResults: make(chan imageAlbumResult, 4),
-		checkUpdates:      updater.CheckForUpdates,
+		Settings:            s,
+		SettingsDir:         settingsDir,
+		LogPath:             filepath.Join(settingsDir, LogName),
+		Dark:                def.Dark,
+		treeSelected:        -1,
+		left:                Pane{active: -1},
+		right:               Pane{active: -1},
+		splitWidth:          600,
+		splitHeight:         500,
+		snippetsGroup:       -1,
+		snippetsSel:         -1,
+		recentWorkspacesSel: -1,
+		fontSize:            float64(s.FontSize),
+		lineHeight:          float64(s.LineHeight),
+		loadingPaths:        map[string]bool{},
+		pinPending:          map[string]bool{},
+		imageResults:        make(chan imageResult, 16),
+		imageAlbumResults:   make(chan imageAlbumResult, 4),
+		checkUpdates:        updater.CheckForUpdates,
 	}
 	a.normalizeShortcuts()
 	a.rebuildShortcutIndex()
@@ -1190,6 +1202,7 @@ func (a *App) setWorkspace(root string) {
 	a.treeGeneration++
 	a.sidebarTab = sidebarWorkspace
 	a.Settings.SidebarOpen = true
+	a.recordRecentWorkspace(root)
 	a.saveSettings()
 	a.saveSession()
 	a.updateTitle()

@@ -77,6 +77,7 @@ func (a *App) restoreSession(st session.State) {
 			a.root = st.Root
 			a.tree = files.New(st.Root, a.Settings.ShowHidden)
 			a.treeGeneration++
+			a.recordRecentWorkspace(st.Root)
 		}
 	}
 	if st.SidebarWidth > 0 {

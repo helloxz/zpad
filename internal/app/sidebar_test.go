@@ -470,7 +470,7 @@ func TestSidebarMenuByTab(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	want := []string{locales.Refresh(), locales.ShowHidden(), "-", locales.OpenWorkspace(), locales.CloseWorkspace(), locales.CloseSidebar()}
+	want := []string{locales.Refresh(), locales.ShowHidden(), "-", locales.OpenWorkspace(), locales.OpenRecentWorkspacesEllipsis(), locales.CloseWorkspace(), locales.CloseSidebar()}
 	if menu := tt.Menu(); !slices.Equal(menu, want) {
 		t.Fatalf("workspace menu %q, want %q", menu, want)
 	}
@@ -522,16 +522,29 @@ func TestCloseWorkspaceMenu(t *testing.T) {
 		t.Fatalf("the open files tab does not list the tab; texts %q", tt.Texts())
 	}
 
-	// Without a workspace the menu offers nothing tree-specific but the
-	// hidden files switch.
+	// Without a workspace, the menu drops open/close workspace but keeps
+	// recent workspaces since one was just opened.
 	a.sidebarTab = sidebarWorkspace
 	tt.Frame()
 	if err := tt.Click(locales.SidebarMenu()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	want := []string{locales.Refresh(), locales.ShowHidden(), "-", locales.CloseSidebar()}
+	want := []string{locales.Refresh(), locales.ShowHidden(), "-", locales.OpenRecentWorkspacesEllipsis(), locales.CloseSidebar()}
 	if menu := tt.Menu(); !slices.Equal(menu, want) {
 		t.Fatalf("menu without a workspace %q, want %q", menu, want)
+	}
+	tt.CloseMenu()
+
+	// With no workspace and no recent history, the menu has no workspace actions.
+	a.clearRecentWorkspaces()
+	tt.Frame()
+	if err := tt.Click(locales.SidebarMenu()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	want = []string{locales.Refresh(), locales.ShowHidden(), "-", locales.CloseSidebar()}
+	if menu := tt.Menu(); !slices.Equal(menu, want) {
+		t.Fatalf("menu without workspace or history %q, want %q", menu, want)
 	}
 }

@@ -132,6 +132,7 @@ func (a *App) finishRename(old, newPath string) {
 		a.tree = files.New(a.root, a.Settings.ShowHidden)
 		a.treeGeneration++
 	}
+	a.renameRecentWorkspace(old, newPath)
 	a.rebaseTreeStates(old, newPath)
 	a.refreshTrees()
 	a.treeSelected = -1

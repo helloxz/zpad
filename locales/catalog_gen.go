@@ -4443,3 +4443,113 @@ func ImageTokenHintAfter() string { return In(i18n.Locale()).ImageTokenHintAfter
 func (msgs Messages) ImageTokenHintAfter() string {
 	return Catalog.Format(msgs.locale, "imageTokenHintAfter", nil)
 }
+
+// OpenRecentWorkspaces says "Recent Workspaces"
+// in the language the app shows.
+func OpenRecentWorkspaces() string { return In(i18n.Locale()).OpenRecentWorkspaces() }
+
+// OpenRecentWorkspaces says "Recent Workspaces"
+// in the language of msgs.
+func (msgs Messages) OpenRecentWorkspaces() string {
+	return Catalog.Format(msgs.locale, "openRecentWorkspaces", nil)
+}
+
+// OpenRecentWorkspacesEllipsis says "Open Recent Workspace"
+// in the language the app shows.
+func OpenRecentWorkspacesEllipsis() string { return In(i18n.Locale()).OpenRecentWorkspacesEllipsis() }
+
+// OpenRecentWorkspacesEllipsis says "Open Recent Workspace"
+// in the language of msgs.
+func (msgs Messages) OpenRecentWorkspacesEllipsis() string {
+	return Catalog.Format(msgs.locale, "openRecentWorkspacesEllipsis", nil)
+}
+
+// RecentWorkspacesSearchLabel says "Search workspaces…"
+// in the language the app shows.
+func RecentWorkspacesSearchLabel() string { return In(i18n.Locale()).RecentWorkspacesSearchLabel() }
+
+// RecentWorkspacesSearchLabel says "Search workspaces…"
+// in the language of msgs.
+func (msgs Messages) RecentWorkspacesSearchLabel() string {
+	return Catalog.Format(msgs.locale, "recentWorkspacesSearchLabel", nil)
+}
+
+// RecentWorkspacesCurrent says "Current"
+// in the language the app shows.
+func RecentWorkspacesCurrent() string { return In(i18n.Locale()).RecentWorkspacesCurrent() }
+
+// RecentWorkspacesCurrent says "Current"
+// in the language of msgs.
+func (msgs Messages) RecentWorkspacesCurrent() string {
+	return Catalog.Format(msgs.locale, "recentWorkspacesCurrent", nil)
+}
+
+// RecentWorkspacesEmpty says "No recent workspaces yet"
+// in the language the app shows.
+func RecentWorkspacesEmpty() string { return In(i18n.Locale()).RecentWorkspacesEmpty() }
+
+// RecentWorkspacesEmpty says "No recent workspaces yet"
+// in the language of msgs.
+func (msgs Messages) RecentWorkspacesEmpty() string {
+	return Catalog.Format(msgs.locale, "recentWorkspacesEmpty", nil)
+}
+
+// RecentWorkspacesNoMatch says "No matching workspaces"
+// in the language the app shows.
+func RecentWorkspacesNoMatch() string { return In(i18n.Locale()).RecentWorkspacesNoMatch() }
+
+// RecentWorkspacesNoMatch says "No matching workspaces"
+// in the language of msgs.
+func (msgs Messages) RecentWorkspacesNoMatch() string {
+	return Catalog.Format(msgs.locale, "recentWorkspacesNoMatch", nil)
+}
+
+// RecentWorkspacesHint says "↑/↓ to choose · Enter to open · Esc to close"
+// in the language the app shows.
+func RecentWorkspacesHint() string { return In(i18n.Locale()).RecentWorkspacesHint() }
+
+// RecentWorkspacesHint says "↑/↓ to choose · Enter to open · Esc to close"
+// in the language of msgs.
+func (msgs Messages) RecentWorkspacesHint() string {
+	return Catalog.Format(msgs.locale, "recentWorkspacesHint", nil)
+}
+
+// RecentWorkspacesRemove says "Remove from recent"
+// in the language the app shows.
+func RecentWorkspacesRemove() string { return In(i18n.Locale()).RecentWorkspacesRemove() }
+
+// RecentWorkspacesRemove says "Remove from recent"
+// in the language of msgs.
+func (msgs Messages) RecentWorkspacesRemove() string {
+	return Catalog.Format(msgs.locale, "recentWorkspacesRemove", nil)
+}
+
+// RecentWorkspacesClear says "Clear History"
+// in the language the app shows.
+func RecentWorkspacesClear() string { return In(i18n.Locale()).RecentWorkspacesClear() }
+
+// RecentWorkspacesClear says "Clear History"
+// in the language of msgs.
+func (msgs Messages) RecentWorkspacesClear() string {
+	return Catalog.Format(msgs.locale, "recentWorkspacesClear", nil)
+}
+
+// RecentWorkspacesMissing says "Workspace folder no longer exists"
+// in the language the app shows.
+func RecentWorkspacesMissing() string { return In(i18n.Locale()).RecentWorkspacesMissing() }
+
+// RecentWorkspacesMissing says "Workspace folder no longer exists"
+// in the language of msgs.
+func (msgs Messages) RecentWorkspacesMissing() string {
+	return Catalog.Format(msgs.locale, "recentWorkspacesMissing", nil)
+}
+
+// RecentWorkspacesCount says "{count, plural, one {# workspace} other {# workspaces}}"
+// in the language the app shows.
+func RecentWorkspacesCount(count int) string { return In(i18n.Locale()).RecentWorkspacesCount(count) }
+
+// RecentWorkspacesCount says "{count, plural, one {# workspace} other {# workspaces}}"
+// in the language of msgs.
+func (msgs Messages) RecentWorkspacesCount(count int) string {
+	return Catalog.Format(msgs.locale, "recentWorkspacesCount", map[string]any{"count": count})
+}

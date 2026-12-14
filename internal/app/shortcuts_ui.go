@@ -286,7 +286,7 @@ func (a *App) validateShortcut(id shortcutAction, combo shortcuts.Combo) error {
 // their current values.
 func reservedShortcuts() []string {
 	specs := []string{
-		"CmdOrCtrl+N", "CmdOrCtrl+O", "CmdOrCtrl+Shift+O",
+		"CmdOrCtrl+N", "CmdOrCtrl+O", "CmdOrCtrl+Shift+O", "CmdOrCtrl+Alt+O",
 		"CmdOrCtrl+S", "CmdOrCtrl+Shift+S", "CmdOrCtrl+W",
 		"CmdOrCtrl+,", "CmdOrCtrl+F", "CmdOrCtrl+Shift+B",
 		"CmdOrCtrl+Z", "CmdOrCtrl+Shift+Z", "CmdOrCtrl+Y",

@@ -534,5 +534,24 @@
   "imageCompressDescription": "由 ImgURL 压缩后再存储，节省图床空间；画质会略有下降，上传流量不变。",
   "imageTokenHintBefore": "在 ",
   "imageSiteLink": "ImgURL 图床",
-  "imageTokenHintAfter": " 后台 → 开放接口获取 Token"
+  "imageTokenHintAfter": " 后台 → 开放接口获取 Token",
+  "openRecentWorkspaces": "最近工作区",
+  "openRecentWorkspacesEllipsis": "打开最近工作区",
+  "recentWorkspacesSearchLabel": "搜索工作区…",
+  "recentWorkspacesCurrent": "当前",
+  "recentWorkspacesEmpty": "暂无最近打开的工作区",
+  "recentWorkspacesNoMatch": "没有匹配的工作区",
+  "recentWorkspacesHint": "↑/↓ 选择 · 回车切换 · Esc 关闭",
+  "recentWorkspacesRemove": "从列表中移除",
+  "recentWorkspacesClear": "清空历史",
+  "recentWorkspacesMissing": "工作区不存在或已被移动",
+  "recentWorkspacesCount": "{count} 个工作区",
+  "@recentWorkspacesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  }
 }

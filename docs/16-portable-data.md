@@ -28,6 +28,7 @@ ZPad.exe
 zpad-data\
 ├── settings.json
 ├── session.json
+├── recent-workspaces.json
 ├── snippets.json
 ├── stats.json
 ├── drafts\

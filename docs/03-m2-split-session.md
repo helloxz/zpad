@@ -363,6 +363,16 @@ type closeRequest struct {
 - 新增文案 `openInFileManager`；文件沿用已有 `revealInFileManager`，没有新增平台代码。
 - 测试：`TestWorkspaceFolderMenuOpensInFileManager`、`TestWorkspaceFileMenuRevealsInFileManager`、`TestHomeFolderMenuOpensInFileManager`、`TestOpenFilesMenuRevealsInFileManager` 覆盖三处入口，`TestFolderMenuOpenFailureToasts` 覆盖打开失败的错误 toast。
 
+### 后续增强：打开最近工作区（2026-12-14）
+
+记录最近打开过的工作区并提供居中快速切换弹窗：
+
+- 独立存储包 `internal/recent`：在用户数据目录单独写入 `recent-workspaces.json`（走 `atomicfile` 原子写，损坏时备份为 `.bak`），按最近使用倒序保留最多 20 条，macOS / Windows 大小写不敏感去重；不受「启动时恢复会话」与设置「恢复默认」影响，Windows 便携版自动随 `zpad-data` 存放。
+- 记录时机：`setWorkspace` 与 `restoreSession`（老用户升级后自动记入当前工作区）写入历史；应用内通过 `finishRename` 重命名文件夹时同步 rebase 历史中的对应路径。
+- 入口与快捷键：文件菜单新增「打开最近工作区」，固定快捷键 `CmdOrCtrl+Alt+O`（macOS `⌥⌘O`、Windows / Linux `Ctrl+Alt+O`，加入 `reservedShortcuts` 防止与自定义快捷键冲突）；侧栏工作区 tab 的 `⋯` 菜单在有工作区或有历史记录时提供该项；工作区空态面板在有历史记录时在「打开文件夹」下方显示「最近工作区」按钮。
+- 弹窗与切换行为：复用 `ui.DialogBase` + 搜索框 + `ui.List`（`theme.ResultList`，启用 `KeepAccent` 并由 `ui.List` 统一绘制选中与悬停背景，避免双重背景色），支持实时过滤（按文件夹名、完整路径及 `~` 缩写路径）、面板级 `↑`/`↓` 选择（无论焦点在搜索框还是弹窗其他位置均有效）、`↵` 切换、`Esc` 关闭、当前工作区高亮标注、单条 `×` 移除、清空历史及「打开文件夹」兜底按钮。切换前在后台 goroutine 校验目录是否存在（避免阻塞主线程），缺失时弹错误 toast；切换仍走 `setWorkspace`，只替换工作区根目录与文件树，保留已打开标签与草稿。
+- 测试：`internal/recent` 覆盖去重、20 条上限、持久化往返、重命名 rebase、移除、清空、损坏备份、过滤与 `~` 缩写；`internal/app/recent_workspaces_test.go` 覆盖文件菜单、保留快捷键、`CmdOrCtrl+Alt+O` 打开与切换保留标签、搜索过滤、移除、清空、目录缺失 toast、会话恢复记录、重命名同步与空态面板入口，并更新 `TestSidebarMenuByTab` / `TestCloseWorkspaceMenu`。
+
 ## 9. 签收
 | 项目 | 内容 |
 | --- | --- |

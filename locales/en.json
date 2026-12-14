@@ -765,5 +765,24 @@
   "imageCompressDescription": "ImgURL compresses the picture before storing it: less space on the host, and a little less quality. The upload itself is not smaller.",
   "imageTokenHintBefore": "Get a token at ",
   "imageSiteLink": "ImgURL",
-  "imageTokenHintAfter": " → Account → Open API"
+  "imageTokenHintAfter": " → Account → Open API",
+  "openRecentWorkspaces": "Recent Workspaces",
+  "openRecentWorkspacesEllipsis": "Open Recent Workspace",
+  "recentWorkspacesSearchLabel": "Search workspaces…",
+  "recentWorkspacesCurrent": "Current",
+  "recentWorkspacesEmpty": "No recent workspaces yet",
+  "recentWorkspacesNoMatch": "No matching workspaces",
+  "recentWorkspacesHint": "↑/↓ to choose · Enter to open · Esc to close",
+  "recentWorkspacesRemove": "Remove from recent",
+  "recentWorkspacesClear": "Clear History",
+  "recentWorkspacesMissing": "Workspace folder no longer exists",
+  "recentWorkspacesCount": "{count, plural, one {# workspace} other {# workspaces}}",
+  "@recentWorkspacesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  }
 }
