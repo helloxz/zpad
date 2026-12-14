@@ -11,7 +11,7 @@ ZPad 是一个基于 MyGo 原生 UI 的轻量级文本 / 代码编辑器：单�
 
 ## 技术栈
 
-- Go 1.27.4（`/usr/local/go`）；MyGo v0.11.0（`github.com/egoist/mygo`，用 `go tool mygo` 固定版本）
+- Go 1.27.4（`/usr/local/go`）；MyGo v0.11.1（`github.com/egoist/mygo`，用 `go tool mygo` 固定版本）
 - UI：MyGo `package ui` 原生绘制；编辑器：`mygo/ui/editor`
 - 编码：`golang.org/x/text`；字体：内置 JetBrains Mono（OFL）
 - 国际化：`locales/en.json` + `locales/zh-Hans.json` 生成 `locales/catalog_gen.go`
@@ -38,6 +38,7 @@ go tool mygo build        # 打包
 - 版本只从 `mygo.json` 读，代码里不再写第二份；发布产物沿用 `mygo build` 默认命名。
 - 本文件只写背景、约束、技术栈、目录结构；功能行为、实现记录、进度、测试清单写 `docs/` 或 `CHANGELOG.md`。
 - 如果开发过程中提出的需求不太符合轻量级编辑器的定位，你应该明确指出。
+- 未经允许，不得修改此文件，如果确实需要修改，轻先提出并征得同意
 
 ## 目录结构
 

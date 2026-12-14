@@ -30,6 +30,7 @@ ZPad 是一个基于 [MyGo](https://mygo.run/) 原生 UI 的轻量级文本 / �
 | [18-markdown-outline.md](./18-markdown-outline.md) | Markdown 预览大纲：入口、面板、标题来源、锚点跳转与限制 |
 | [18-follow-file-indent.md](./18-follow-file-indent.md) | 缩进跟随文件与分栏最小尺寸：设置、检测缓存、Vim 一致性与 SplitLimits |
 | [19-linux-window-chrome.md](./19-linux-window-chrome.md) | Linux 窗口图标与自绘标题栏：`SetIcon`、`DrawsOwnMenuBar`、主题按钮与验证 |
+| [20-mygo-0.11.1.md](./20-mygo-0.11.1.md) | 升级记录：MyGo v0.11.1 的变更、行为差异、验证与回退 |
 
 ## 里程碑总览
 
