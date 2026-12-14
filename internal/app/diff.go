@@ -208,7 +208,7 @@ func (a *App) findActive() {
 		}
 		return
 	}
-	if tab := a.activeTab(); tab != nil && !tab.preview {
+	if tab := a.activeTab(); tab != nil {
 		tab.state.Run(editor.Find)
 	}
 }

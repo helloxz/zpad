@@ -184,7 +184,7 @@ func TestRevealHitFindsTheMatchAgainAfterAnEdit(t *testing.T) {
 	}
 }
 
-func TestRevealHitLeavesPreviewForTheSource(t *testing.T) {
+func TestRevealHitKeepsSideBySidePreviewAndSelectsMatch(t *testing.T) {
 	a := New(settings.Default(), t.TempDir())
 	doc := docAt("/tmp/a.md", "# needle")
 	a.addDocument(doc)
@@ -202,8 +202,8 @@ func TestRevealHitLeavesPreviewForTheSource(t *testing.T) {
 	a.openSearchPanel()
 	a.revealHit(hit)
 	tab := a.tabForDocument(doc)
-	if tab.preview {
-		t.Fatal("the tab stayed in preview")
+	if !tab.preview {
+		t.Fatal("the tab closed its side-by-side preview")
 	}
 	if got := tab.state.SelectedText(); got != "needle" {
 		t.Fatalf("selected %q", got)

@@ -33,7 +33,7 @@
   "openInBrowserFailed": "无法在浏览器中打开",
   "openWithSystemFailed": "无法用默认应用打开",
   "previewMarkdown": "预览 Markdown",
-  "backToSource": "返回源码",
+  "backToSource": "关闭预览",
   "previewMode": "预览",
   "previewTooLarge": "文件过大，无法预览",
   "previewTabHint": "预览标签：双击或编辑后保留",

@@ -232,7 +232,7 @@ func clipboardPictures(svc ui.Services) (taken, unsupported []string) {
 // Cmd+V, and the key itself elsewhere, where it comes before the menu. A
 // text paste is left to the editor.
 func (a *App) imageInput(tab *Tab, ev ui.InputEvent) bool {
-	if tab == nil || tab.preview || tab.doc == nil || tab.doc.ReadOnly ||
+	if tab == nil || tab.doc == nil || tab.doc.ReadOnly ||
 		!isMarkdownDoc(tab.doc) {
 		return false
 	}

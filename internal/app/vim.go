@@ -108,7 +108,7 @@ func (h *vimHost) WriteClipboard(text string) {
 // configureVim installs or removes the modal input of a tab as the setting
 // says, and gives the editor the caret shape and input method of its mode.
 func (a *App) configureVim(tab *Tab, st *editor.State) {
-	if !a.Settings.VimMode || tab.preview {
+	if !a.Settings.VimMode {
 		st.NoInputMethod = false
 		st.CursorShape = editor.CursorBar
 		return
@@ -140,7 +140,7 @@ func (a *App) applyVimState(tab *Tab) {
 
 // vimInput is the tab editor's OnInput while Vim mode is on.
 func (a *App) vimInput(tab *Tab, ev ui.InputEvent) bool {
-	if !a.Settings.VimMode || tab.preview || tab.vim == nil {
+	if !a.Settings.VimMode || tab.vim == nil {
 		return false
 	}
 	v := tab.vim

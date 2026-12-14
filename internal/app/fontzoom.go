@@ -20,7 +20,7 @@ const (
 // scroll as well. The wheel without the modifier stays the editor's to
 // scroll, and a pinch without it is the system's, not the editor's.
 func (a *App) editorFontZoom(tab *Tab, ev ui.InputEvent) bool {
-	if tab == nil || tab.preview || !a.shortcutsAllowed() || ev.Mods&ui.Cmd == 0 {
+	if tab == nil || !a.shortcutsAllowed() || ev.Mods&ui.Cmd == 0 {
 		return false
 	}
 	switch ev.Kind {

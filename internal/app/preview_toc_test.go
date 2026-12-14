@@ -311,14 +311,86 @@ func TestPreviewOutlineJumpsToAHeading(t *testing.T) {
 	if tab.doc.md == nil {
 		t.Fatal("the preview has no options after the click")
 	}
-	if !strings.HasPrefix(tab.doc.md.Anchor, outlineAnchorPrefix) {
-		t.Fatalf("the click set anchor %q", tab.doc.md.Anchor)
+	if tab.doc.md.AnchorVersion == 0 {
+		t.Fatal("the click did not trigger an anchor jump")
+	}
+	if tab.doc.md.Anchor != "" {
+		t.Fatalf("one-shot anchor %q stayed set after the preview consumed it", tab.doc.md.Anchor)
 	}
 	tt.Frame()
 	if tab.previewScroll.Y <= 0 {
 		t.Fatal("the preview did not scroll to the heading")
 	}
+	if tab.state.ScrollY() <= 0 {
+		t.Fatal("the editor did not scroll to the heading")
+	}
+	wantLine := strings.Count(src[:strings.Index(src, "## Bottom")], "\n")
+	if pos := tab.state.CursorPos(); pos.Line != wantLine || pos.Col != 0 {
+		t.Fatalf("editor cursor at %+v, want line %d col 0", pos, wantLine)
+	}
 	if !tt.HasText("Bottom") {
 		t.Fatalf("the preview does not show the heading; texts %q", tt.Texts())
+	}
+}
+
+// TestPreviewOutlineJumpDoesNotResetScrollAfterTabSwitchOrEdit reproduces the
+// user-reported bug: jumping via the outline, scrolling away, and switching
+// tabs (or editing in the middle of the document) must keep the scrolled
+// position rather than snapping back to the old outline heading.
+func TestPreviewOutlineJumpDoesNotResetScrollAfterTabSwitchOrEdit(t *testing.T) {
+	a := New(settings.Default(), t.TempDir())
+	src := "# Top\n\n" + strings.Repeat("A paragraph before the destination.\n\n", 40) +
+		"## Bottom\n\nEnd.\n"
+	mdDoc := docAt("/tmp/README.md", src)
+	a.addDocument(mdDoc)
+	a.addDocument(docAt("/tmp/other.txt", "other"))
+	a.activateTab(0, 0) // README.md
+
+	tt := ui.NewTester(a.View, 900, 700)
+	tt.Frame()
+	a.ToggleMarkdownPreview()
+	tt.Frame()
+	tab := a.activeTab()
+
+	// Jump to "## Bottom" through the outline.
+	if err := tt.Click(locales.DocumentOutline()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	info, ok := tt.AccessByRole(ui.RoleButton, "Bottom")
+	if !ok {
+		t.Fatalf("outline missing Bottom; texts %q", tt.Texts())
+	}
+	tt.ClickAt(info.Bounds.X+info.Bounds.W/2, info.Bounds.Y+info.Bounds.H/2)
+	tt.Frame()
+	tt.Frame()
+	if tab.previewScroll.Y <= 0 {
+		t.Fatal("outline jump did not scroll the preview")
+	}
+	if tab.doc.md.Anchor != "" {
+		t.Fatalf("anchor %q stayed set after markdown.View consumed it", tab.doc.md.Anchor)
+	}
+
+	// Scroll back to the top, then switch to another tab and back.
+	tab.previewScroll.Y = 0
+	tt.Frame()
+	if tab.previewScroll.Y != 0 {
+		t.Fatalf("preview scroll = %v before tab switch, want 0", tab.previewScroll.Y)
+	}
+	a.activateTab(0, 1) // other.txt
+	tt.Frame()
+	a.activateTab(0, 0) // back to README.md
+	tt.Frame()
+	tt.Frame()
+	if tab.previewScroll.Y != 0 {
+		t.Fatalf("switching tabs reset preview scroll to %v, want 0", tab.previewScroll.Y)
+	}
+
+	// Editing the middle of the document must not snap back to the old outline heading either.
+	mdDoc.Buffer.Set(strings.Replace(src, "A paragraph", "An edited paragraph", 1))
+	tt.Frame()
+	tt.Frame()
+	if tab.previewScroll.Y != 0 {
+		t.Fatalf("editing mid-document reset preview scroll to %v, want 0", tab.previewScroll.Y)
 	}
 }

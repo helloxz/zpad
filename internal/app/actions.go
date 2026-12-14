@@ -376,7 +376,7 @@ func (a *App) SetFontSize(size float32) {
 
 // Undo takes back the active buffer's last edit.
 func (a *App) Undo() {
-	if tab := a.activeTab(); tab != nil && !tab.doc.ReadOnly && !tab.preview {
+	if tab := a.activeTab(); tab != nil && !tab.doc.ReadOnly {
 		tab.doc.Buffer.Undo()
 		a.updateTitle()
 		a.update()
@@ -385,7 +385,7 @@ func (a *App) Undo() {
 
 // Redo makes the active buffer's last undone edit again.
 func (a *App) Redo() {
-	if tab := a.activeTab(); tab != nil && !tab.doc.ReadOnly && !tab.preview {
+	if tab := a.activeTab(); tab != nil && !tab.doc.ReadOnly {
 		tab.doc.Buffer.Redo()
 		a.updateTitle()
 		a.update()
@@ -552,7 +552,7 @@ func (a *App) SelectLanguage(lang *editor.Language) {
 // ConvertCase changes the case of the active tab's selections.
 func (a *App) ConvertCase(mode caseconv.Mode) {
 	tab := a.activeTab()
-	if tab == nil || tab.doc.ReadOnly || tab.preview {
+	if tab == nil || tab.doc.ReadOnly {
 		return
 	}
 	applyCase(tab, mode)

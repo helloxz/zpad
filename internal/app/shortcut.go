@@ -383,7 +383,7 @@ func (a *App) handleAppShortcuts(c *ui.Context) {
 // was a custom action's. Vim's bare keys, as dd and ciw, have no modifier
 // and so never match.
 func (a *App) handleEditorShortcut(tab *Tab, ev ui.InputEvent) bool {
-	if a.shortcutCapture != "" || tab.preview {
+	if a.shortcutCapture != "" {
 		return false
 	}
 	for i := range a.activeShortcuts {
@@ -401,7 +401,7 @@ func (a *App) handleEditorShortcut(tab *Tab, ev ui.InputEvent) bool {
 // it, then Cmd/Ctrl and the wheel or a pinch, and Vim's modal input when it
 // is on.
 func (a *App) editorInput(tab *Tab, ev ui.InputEvent) bool {
-	if ev.Kind == ui.InputKeyDown && !ev.Repeat && !tab.preview && a.shortcutsAllowed() {
+	if ev.Kind == ui.InputKeyDown && !ev.Repeat && a.shortcutsAllowed() {
 		if a.handleEditorShortcut(tab, ev) {
 			return true
 		}
@@ -424,7 +424,7 @@ func (a *App) DeleteLine(tab *Tab) {
 	if tab == nil {
 		tab = a.activeTab()
 	}
-	if tab == nil || tab.doc.ReadOnly || tab.preview {
+	if tab == nil || tab.doc.ReadOnly {
 		return
 	}
 	tab.state.Run(editor.DeleteLine)

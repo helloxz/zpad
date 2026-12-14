@@ -57,7 +57,7 @@
   "openInBrowserFailed": "Could not open in the browser",
   "openWithSystemFailed": "Could not open with the default app",
   "previewMarkdown": "Preview Markdown",
-  "backToSource": "Back to Source",
+  "backToSource": "Close Preview",
   "previewMode": "Preview",
   "previewTooLarge": "File is too large to preview",
   "previewTabHint": "Preview tab: double-click or edit to keep it",

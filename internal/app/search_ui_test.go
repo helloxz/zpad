@@ -314,7 +314,7 @@ func TestSearchEditBeforeJumpFindsTheMatchAgain(t *testing.T) {
 	}
 }
 
-func TestSearchPreviewTabJumpsToSource(t *testing.T) {
+func TestSearchPreviewTabSelectsMatchInSideBySideEditor(t *testing.T) {
 	a := New(settings.Default(), t.TempDir())
 	a.addDocument(docAt("/tmp/notes.md", "# needle"))
 	a.ToggleMarkdownPreview()
@@ -329,8 +329,8 @@ func TestSearchPreviewTabJumpsToSource(t *testing.T) {
 	tt.Frame()
 
 	tab := a.tabForDocument(a.left.tabs[0].doc)
-	if tab.preview {
-		t.Fatal("the tab stayed in preview")
+	if !tab.preview {
+		t.Fatal("the tab closed its side-by-side preview")
 	}
 	if got := tab.state.SelectedText(); got != "needle" {
 		t.Fatalf("selected %q", got)

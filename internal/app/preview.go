@@ -2,13 +2,16 @@ package app
 
 import (
 	"fmt"
+	"math"
 	"net/url"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
+	"github.com/egoist/mygo/ui/markdown/parser"
 	"github.com/helloxz/zpad/internal/theme"
 	"github.com/helloxz/zpad/locales"
 )
@@ -31,7 +34,64 @@ const (
 	// right for a README and too much for a whole book.
 	markdownPreviewMaxBytes = 1 << 20
 	markdownPreviewMaxLines = 10_000
+	// previewSplitMinWidth is the preferred minimum width of each side in
+	// a tab's side-by-side Markdown split; narrow panes clamp below this so
+	// both sides remain visible.
+	previewSplitMinWidth float32 = 120
+	// previewDebounceThreshold and previewDebounceDelay keep typing smooth
+	// in longer Markdown files while small notes update on every keystroke.
+	previewDebounceThreshold = 16 << 10
+	previewDebounceDelay     = 200 * time.Millisecond
+	// previewSyncEpsilon avoids chasing sub-pixel jitter when deciding
+	// whether the editor scrolled.
+	previewSyncEpsilon = 0.5
 )
+
+// previewSyncAnchor pairs a top-level Markdown block's 0-based source line
+// with its Y offset inside the preview scroll container's content.
+type previewSyncAnchor struct {
+	line     int
+	previewY float32
+}
+
+// previewAnchorCollector records top-level block positions while markdown.View
+// builds a tab's preview.
+type previewAnchorCollector struct {
+	src        string
+	contentTop float32
+	hasContent bool
+	scanOff    int
+	scanLine   int
+	anchors    []previewSyncAnchor
+}
+
+func (col *previewAnchorCollector) lineAt(off int) int {
+	if off < 0 {
+		off = 0
+	}
+	if off > len(col.src) {
+		off = len(col.src)
+	}
+	if off < col.scanOff {
+		col.scanOff, col.scanLine = 0, 0
+	}
+	col.scanLine += strings.Count(col.src[col.scanOff:off], "\n")
+	col.scanOff = off
+	return col.scanLine
+}
+
+func (col *previewAnchorCollector) add(line int, previewY float32) {
+	if n := len(col.anchors); n > 0 {
+		prev := col.anchors[n-1]
+		if line <= prev.line {
+			return
+		}
+		if previewY < prev.previewY {
+			previewY = prev.previewY
+		}
+	}
+	col.anchors = append(col.anchors, previewSyncAnchor{line: line, previewY: previewY})
+}
 
 // isMarkdownPath reports whether path is Markdown the preview renders. MDX
 // keeps the editor: its JSX would show as plain text.
@@ -85,6 +145,7 @@ func (a *App) clearPreviewIfNotMarkdown(doc *Document) {
 			}
 			tab.preview = false
 			tab.resetOutline()
+			tab.resetPreviewSync()
 			if a.activeTab() == tab {
 				a.focusEditor = true
 			}
@@ -107,22 +168,27 @@ func (a *App) ToggleMarkdownPreview() {
 	a.toggleTabPreview(tab)
 }
 
-// toggleTabPreview switches a tab between its editor and its preview.
+// toggleTabPreview toggles a Markdown tab between source-only and side-by-side
+// editing with live preview.
 func (a *App) toggleTabPreview(tab *Tab) {
 	if !a.canPreviewTab(tab) {
 		return
 	}
 	tab.preview = !tab.preview
+	tab.resetPreviewSync()
 	if !tab.preview {
 		tab.resetOutline()
 		a.dropPreviewOptions(tab.doc)
 	}
-	if tab.preview && tab.vim != nil {
-		tab.vim.Reset()
-	}
 	a.focusEditor = true
 	a.updateTitle()
 	a.update()
+}
+
+func (tab *Tab) resetPreviewSync() {
+	tab.previewAnchors = nil
+	tab.previewSyncInit = false
+	tab.previewSyncAnchorFrame = 0
 }
 
 // dropPreviewOptions frees what a document's preview loaded, its decoded
@@ -145,6 +211,8 @@ func (a *App) dropPreviewOptions(doc *Document) {
 	doc.mdThemeUI = nil
 	doc.previewText = ""
 	doc.previewLoaded = false
+	doc.previewDirtyAt = time.Time{}
+	doc.previewPendingVer = 0
 	doc.toc = doc.toc[:0]
 	doc.tocLoaded = false
 	doc.tocVersion = 0
@@ -175,8 +243,34 @@ func (d *Document) PreviewText() string {
 		d.previewText = d.Buffer.String()
 		d.previewVersion = version
 		d.previewLoaded = true
+		d.previewDirtyAt = time.Time{}
+		d.previewPendingVer = 0
 	}
 	return d.previewText
+}
+
+// livePreviewText returns the text to render in the live preview pane,
+// debouncing edits in larger documents so typing in the editor stays smooth.
+func (d *Document) livePreviewText(c *ui.Context) string {
+	version := d.Buffer.Version()
+	if !d.previewLoaded || version == d.previewVersion {
+		return d.PreviewText()
+	}
+	if d.Buffer.Len() <= previewDebounceThreshold {
+		return d.PreviewText()
+	}
+	now := c.Now()
+	if d.previewDirtyAt.IsZero() || d.previewPendingVer != version {
+		d.previewDirtyAt = now
+		d.previewPendingVer = version
+		c.After(previewDebounceDelay)
+		return d.previewText
+	}
+	if wait := previewDebounceDelay - now.Sub(d.previewDirtyAt); wait > 0 {
+		c.After(wait)
+		return d.previewText
+	}
+	return d.PreviewText()
 }
 
 // markdownOptions returns the document's preview options, creating them
@@ -207,6 +301,7 @@ func (a *App) markdownOptions(doc *Document, t *ui.Theme) *markdown.Options {
 		}}
 		opts.OnLink = func(raw string) { a.openMarkdownLink(doc, raw) }
 		opts.AnchorBlock = tocAnchorBlock
+		opts.Block = a.collectPreviewAnchor
 		doc.mdLoadedImage.Store(false)
 		doc.md = opts
 		doc.mdPath = doc.Path
@@ -231,25 +326,173 @@ func (a *App) markdownOptions(doc *Document, t *ui.Theme) *markdown.Options {
 	return doc.md
 }
 
-// markdownPreview builds the scrollable rendered document. focus takes the
-// keyboard once, after switching to the preview. pane keys the view, so the
-// same document previewed in both panes keeps two view states.
-func (a *App) markdownPreview(c *ui.Context, t *ui.Theme, tab *Tab, pane int, focus bool) ui.Element {
+// collectPreviewAnchor places a zero-height probe before each visible
+// top-level block so one-way scroll sync can map source lines to rendered Y
+// offsets without altering layout.
+func (a *App) collectPreviewAnchor(c *ui.Context, d *parser.Document, i int) bool {
+	col := a.previewCollector
+	if col == nil {
+		return false
+	}
+	b := d.Block(i)
+	if b.Parent != 0 {
+		return false
+	}
+	if b.Kind == parser.FootnoteDefinition ||
+		b.Kind == parser.Frontmatter ||
+		(b.Kind == parser.Paragraph && d.LineCount(i) == 0) {
+		return false
+	}
+	m := ui.Box(c).Key(i).Size(1, 0)
+	if col.hasContent {
+		r := m.LayoutBounds()
+		if r.W > 0 {
+			py := max(float32(0), r.Y-col.contentTop)
+			col.add(col.lineAt(b.Start), py)
+		}
+	}
+	return false
+}
+
+// syncPreviewScroll keeps the preview aligned with the editor when the editor
+// scrolls (one-way sync: scrolling the preview alone never moves the editor).
+func syncPreviewScroll(c *ui.Context, tab *Tab) {
+	if tab == nil || tab.doc == nil || tab.state == nil {
+		return
+	}
+	curY := tab.state.ScrollY()
+	if !tab.previewSyncInit {
+		if curY <= previewSyncEpsilon {
+			tab.previewScroll.Y = 0
+			tab.previewSyncEditorY = curY
+			tab.previewSyncInit = true
+			return
+		}
+		if len(tab.previewAnchors) > 0 && tab.previewScroll.MaxY > 0 {
+			tab.previewScroll.Y = mapEditorScrollToPreview(tab, curY)
+			tab.previewSyncEditorY = curY
+			tab.previewSyncInit = true
+			return
+		}
+		if tab.previewScroll.MaxY > 0 {
+			tab.previewScroll.Y = mapEditorScrollToPreview(tab, curY)
+		}
+		tab.previewSyncAnchorFrame++
+		if tab.previewSyncAnchorFrame <= 2 {
+			c.AnimationFrame()
+		} else {
+			tab.previewSyncEditorY = curY
+			tab.previewSyncInit = true
+		}
+		return
+	}
+	if math.Abs(curY-tab.previewSyncEditorY) <= previewSyncEpsilon {
+		return
+	}
+	tab.previewScroll.Y = mapEditorScrollToPreview(tab, curY)
+	tab.previewSyncEditorY = curY
+}
+
+// mapEditorScrollToPreview maps an editor vertical scroll offset (in DIPs) to
+// the preview's scroll offset by piecewise-linear interpolation over top-level
+// Markdown block anchors, falling back to proportional scrolling before anchors
+// have been measured.
+func mapEditorScrollToPreview(tab *Tab, editorY float64) float32 {
+	maxPreview := tab.previewScroll.MaxY
+	if maxPreview <= 0 || editorY <= 0 {
+		return 0
+	}
+	lineCount := tab.doc.Buffer.LineCount()
+	editorTotal := tab.state.LineTop(lineCount)
+	viewH := tab.state.ViewportHeight()
+	editorBottom := editorTotal - viewH
+	if editorBottom <= 0 {
+		if editorTotal <= 0 {
+			return 0
+		}
+		return clampPreviewY(float32(editorY/editorTotal)*maxPreview, maxPreview)
+	}
+	if editorY >= editorBottom {
+		return maxPreview
+	}
+
+	anchors := tab.previewAnchors
+	if len(anchors) == 0 {
+		return clampPreviewY(float32(editorY/editorBottom)*maxPreview, maxPreview)
+	}
+
+	prevE := 0.0
+	prevP := float32(0)
+	for _, a := range anchors {
+		line := min(max(a.line, 0), lineCount)
+		e := tab.state.LineTop(line)
+		if e >= editorBottom {
+			break
+		}
+		if e < prevE {
+			e = prevE
+		}
+		if editorY <= e {
+			if e <= prevE {
+				return clampPreviewY(a.previewY, maxPreview)
+			}
+			t := (editorY - prevE) / (e - prevE)
+			return clampPreviewY(prevP+float32(t)*(a.previewY-prevP), maxPreview)
+		}
+		prevE = e
+		prevP = a.previewY
+	}
+	if editorBottom <= prevE {
+		return clampPreviewY(prevP, maxPreview)
+	}
+	t := (editorY - prevE) / (editorBottom - prevE)
+	return clampPreviewY(prevP+float32(t)*(maxPreview-prevP), maxPreview)
+}
+
+func clampPreviewY(y, maxY float32) float32 {
+	if y < 0 {
+		return 0
+	}
+	if y > maxY {
+		return maxY
+	}
+	return y
+}
+
+// markdownPreview builds the scrollable rendered document beside the editor.
+// pane keys the view, so the same document previewed in both window panes keeps
+// two view states.
+func (a *App) markdownPreview(c *ui.Context, t *ui.Theme, tab *Tab, pane int) ui.Element {
 	opts := a.markdownOptions(tab.doc, t)
+	text := tab.doc.livePreviewText(c)
+	syncPreviewScroll(c, tab)
 	sc := ui.Scroll(c).Key(fmt.Sprintf("markdown-preview-%s-%d", tab.doc.ID, pane)).
 		Grow(1).FillWidth().MinHeight(0).TrackScroll(&tab.previewScroll).Focusable()
 	sc.Children(func() {
-		ui.Column(c).FillWidth().MaxWidth(markdownPreviewWidth).
-			AlignSelf(ui.Center).AlignItems(ui.Stretch).Padding(28, 32, 40, 32).
-			Children(func() {
-				markdown.View(c, tab.doc.PreviewText(), opts)
-			})
+		colBox := ui.Column(c).Key(fmt.Sprintf("markdown-preview-body-%s-%d", tab.doc.ID, pane)).
+			FillWidth().MaxWidth(markdownPreviewWidth).
+			AlignSelf(ui.Center).AlignItems(ui.Stretch).Padding(20, 24, 36, 24)
+		bodyRect := colBox.LayoutBounds()
+		collector := previewAnchorCollector{
+			src:        text,
+			contentTop: bodyRect.Y,
+			hasContent: bodyRect.H > 0,
+			anchors:    tab.previewAnchors[:0],
+		}
+		colBox.Children(func() {
+			prev := a.previewCollector
+			a.previewCollector = &collector
+			defer func() { a.previewCollector = prev }()
+			markdown.View(c, text, opts)
+		})
+		// Anchor is a one-shot jump request: clear it once markdown.View has
+		// consumed it so switching tabs or editing later does not snap the
+		// preview back to an old outline heading or #link.
+		opts.Anchor = ""
+		if collector.hasContent {
+			tab.previewAnchors = collector.anchors
+		}
 	})
-	if focus {
-		sc.Bind(&a.editorRef)
-		a.editorRef.Focus(c)
-		a.focusEditor = false
-	}
 	return sc
 }
 
@@ -271,9 +514,7 @@ func (a *App) previewButton(c *ui.Context, t *ui.Theme, tab *Tab) {
 		label = locales.BackToSource()
 		tip = label
 		if shortcut != "" {
-			tip += " (Esc / " + shortcut + ")"
-		} else {
-			tip += " (Esc)"
+			tip += " (" + shortcut + ")"
 		}
 	} else if !can {
 		tip = locales.PreviewTooLarge()
@@ -316,6 +557,14 @@ func (a *App) openMarkdownLink(doc *Document, raw string) {
 			}
 			doc.md.Anchor = anchor
 			doc.md.AnchorVersion++
+			for _, p := range []*Pane{&a.left, &a.right} {
+				for _, tab := range p.tabs {
+					if tab.doc == doc && tab.preview {
+						tab.previewSyncEditorY = tab.state.ScrollY()
+						tab.previewSyncInit = true
+					}
+				}
+			}
 			a.update()
 		}
 		return

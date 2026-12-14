@@ -43,18 +43,26 @@ type Tab struct {
 	// vim is the tab's modal state while Vim mode is on; nil when it is off
 	// or the tab has not been shown since it was turned on.
 	vim *vim.Session
-	// preview shows the document as rendered Markdown rather than in the
-	// editor; previewScroll keeps its place across that switch. tocOpen
-	// shows the preview's outline, which tocList scrolls: resting on the
-	// outline button opens it, a click pins it open, and tocHoverAt and
+	// preview shows the document's editor and rendered Markdown side by side
+	// within the tab: previewSplitPct keeps the left editor's share (0..100),
+	// previewScroll keeps the rendered pane's scroll, previewAnchors maps
+	// top-level Markdown blocks to preview Y offsets for one-way scroll sync,
+	// and previewSyncEditorY remembers the last editor scroll position synced.
+	// tocOpen shows the preview's outline, which tocList scrolls: resting on
+	// the outline button opens it, a click pins it open, and tocHoverAt and
 	// tocLeaveAt time those.
-	preview       bool
-	previewScroll ui.ScrollState
-	tocOpen       bool
-	tocPinned     bool
-	tocList       ui.ListState
-	tocHoverAt    time.Time
-	tocLeaveAt    time.Time
+	preview                bool
+	previewSplitPct        float32
+	previewScroll          ui.ScrollState
+	previewAnchors         []previewSyncAnchor
+	previewSyncEditorY     float64
+	previewSyncInit        bool
+	previewSyncAnchorFrame uint8
+	tocOpen                bool
+	tocPinned              bool
+	tocList                ui.ListState
+	tocHoverAt             time.Time
+	tocLeaveAt             time.Time
 
 	// Cached status bar labels, reused while the buffer version, cursor,
 	// selections and locale stay the same.
@@ -229,11 +237,12 @@ type App struct {
 	// pane's editor. editorRef finds that editor: its element outlives a
 	// tab, so AutoFocus would not take it once one is open, and a handle
 	// focuses it in the frame the flag is set.
-	focusEditor bool
-	editorRef   ui.Handle
-	untitledSeq int
-	busy        bool
-	loading     int
+	focusEditor      bool
+	editorRef        ui.Handle
+	previewCollector *previewAnchorCollector
+	untitledSeq      int
+	busy             bool
+	loading          int
 	// loadingPaths holds the files being read, so that one asked for twice,
 	// as a second instance and the system may, is read and opened once.
 	loadingMu    sync.Mutex

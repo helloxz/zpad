@@ -5,10 +5,12 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/helloxz/zpad/internal/settings"
+	"github.com/helloxz/zpad/internal/vim"
 	"github.com/helloxz/zpad/locales"
 )
 
@@ -386,7 +388,7 @@ func TestLargeMarkdownCannotPreview(t *testing.T) {
 	}
 }
 
-func TestPreviewIgnoresUndo(t *testing.T) {
+func TestPreviewAllowsUndo(t *testing.T) {
 	a := New(settings.Default(), t.TempDir())
 	doc := docAt("/tmp/README.md", "# One")
 	a.addDocument(doc)
@@ -395,8 +397,8 @@ func TestPreviewIgnoresUndo(t *testing.T) {
 
 	a.Undo()
 
-	if got := doc.Buffer.String(); got != "# Two" {
-		t.Fatalf("undo changed the buffer while previewing: %q", got)
+	if got := doc.Buffer.String(); got != "# One" {
+		t.Fatalf("undo did not work in side-by-side preview: %q", got)
 	}
 }
 
@@ -552,9 +554,9 @@ func TestMarkdownPreviewLinkHandling(t *testing.T) {
 	}
 }
 
-// TestMarkdownPreviewEscapeReturnsToSource checks the preview's way back:
-// Escape leaves it for the source, as the keyboard shortcut does.
-func TestMarkdownPreviewEscapeReturnsToSource(t *testing.T) {
+// TestMarkdownPreviewEscapeKeepsSideBySidePreview checks that Escape stays
+// with the live editor and does not dismiss side-by-side preview.
+func TestMarkdownPreviewEscapeKeepsSideBySidePreview(t *testing.T) {
 	a := New(settings.Default(), t.TempDir())
 	a.addDocument(docAt("/tmp/README.md", "# Hi"))
 	tt := ui.NewTester(a.View, 900, 700)
@@ -567,39 +569,36 @@ func TestMarkdownPreviewEscapeReturnsToSource(t *testing.T) {
 
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
-	if a.activeTab().preview {
-		t.Fatal("Escape kept the preview")
-	}
-}
-
-// TestMarkdownPreviewEscapeWorksOutsideIt checks that Escape works from
-// anywhere in the window, here after the tab bar took the focus.
-func TestMarkdownPreviewEscapeWorksOutsideIt(t *testing.T) {
-	a := New(settings.Default(), t.TempDir())
-	a.addDocument(docAt("/tmp/README.md", "# Hi"))
-	tt := ui.NewTester(a.View, 900, 700)
-	tt.Frame()
-	a.ToggleMarkdownPreview()
-	tt.Frame()
-
-	if err := tt.Click("README.md"); err != nil {
-		t.Fatalf("click the tab: %v", err)
-	}
-	tt.Frame()
-	if tab := a.activeTab(); tab == nil || !tab.preview {
-		t.Fatal("the tab left its preview")
+	if !a.activeTab().preview {
+		t.Fatal("Escape closed the side-by-side preview")
 	}
 
+	// Escape still works for Vim in the left editor without closing preview.
+	a.Settings.VimMode = true
+	tt.Frame()
+	tab := a.activeTab()
+	if tab.vim == nil {
+		t.Fatal("Vim session was not initialized while previewing")
+	}
+	tt.Type("i")
+	tt.Frame()
+	if tab.vim.Mode() != vim.Insert {
+		t.Fatalf("Vim mode %v after typing i, want Insert", tab.vim.Mode())
+	}
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
-	if a.activeTab().preview {
-		t.Fatal("Escape outside the preview kept it")
+	if tab.vim.Mode() != vim.Normal {
+		t.Fatalf("Vim mode %v after Escape, want Normal", tab.vim.Mode())
+	}
+	if !tab.preview {
+		t.Fatal("Vim Escape closed the side-by-side preview")
 	}
 }
 
-// TestMarkdownPreviewEscapeClosesTheSearchFirst checks that Escape still
-// closes the dialog over a preview, and leaves the preview for the next one.
-func TestMarkdownPreviewEscapeClosesTheSearchFirst(t *testing.T) {
+// TestMarkdownPreviewEscapeClosesSearchWithoutClosingPreview checks that
+// Escape closes overlays over a side-by-side preview and leaves the preview
+// open afterward.
+func TestMarkdownPreviewEscapeClosesSearchWithoutClosingPreview(t *testing.T) {
 	a := New(settings.Default(), t.TempDir())
 	a.addDocument(docAt("/tmp/README.md", "# Hi"))
 	tt := ui.NewTester(a.View, 900, 700)
@@ -620,8 +619,8 @@ func TestMarkdownPreviewEscapeClosesTheSearchFirst(t *testing.T) {
 
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
-	if a.activeTab().preview {
-		t.Fatal("the second Escape kept the preview")
+	if !a.activeTab().preview {
+		t.Fatal("the second Escape closed the side-by-side preview")
 	}
 }
 
@@ -646,6 +645,264 @@ func TestEditorContextMenuPreviewsMarkdown(t *testing.T) {
 	tt.Frame()
 	if tab := a.activeTab(); tab == nil || !tab.preview {
 		t.Fatal("the editor menu did not start the preview")
+	}
+
+	// While previewing, the editor remains on the left and its context menu
+	// offers closing the preview.
+	tt.RightClickAt(200, 300)
+	tt.Frame()
+	menu = tt.Menu()
+	if !menuHas(menu, locales.BackToSource()) {
+		t.Fatalf("editor menu %q while previewing does not show %q", menu, locales.BackToSource())
+	}
+	if err := tt.ChooseMenuItem(locales.BackToSource()); err != nil {
+		t.Fatalf("choose close preview: %v", err)
+	}
+	tt.Frame()
+	if a.activeTab().preview {
+		t.Fatal("the editor menu did not close the preview")
+	}
+}
+
+// TestMarkdownSideBySideLiveEditAndDebounce verifies that editing on the left
+// updates the right preview immediately for short files and debounces larger
+// files.
+func TestMarkdownSideBySideLiveEditAndDebounce(t *testing.T) {
+	a := New(settings.Default(), t.TempDir())
+	doc := docAt("/tmp/README.md", "# Alpha\n")
+	a.addDocument(doc)
+	tt := ui.NewTester(a.View, 1000, 700)
+	tt.Frame()
+	a.ToggleMarkdownPreview()
+	tt.Frame()
+
+	if !tt.HasText("Alpha") {
+		t.Fatalf("initial preview missing Alpha; texts %q", tt.Texts())
+	}
+	doc.Buffer.Set("# BetaLive\n")
+	tt.Frame()
+	if !tt.HasText("BetaLive") {
+		t.Fatalf("short document edit did not refresh preview immediately; texts %q", tt.Texts())
+	}
+
+	// Larger document (> previewDebounceThreshold) debounces edits.
+	big := "# BigStart\n\n" + strings.Repeat("Paragraph line content for debounce test.\n\n", 500)
+	doc.Buffer.Set(big)
+	// Force initial snapshot of the large doc by toggling preview cleanly.
+	a.ToggleMarkdownPreview()
+	a.ToggleMarkdownPreview()
+	tt.Frame()
+	if !tt.HasText("BigStart") {
+		t.Fatalf("large document initial preview missing BigStart")
+	}
+
+	doc.Buffer.Set(strings.Replace(big, "# BigStart", "# BigDebounced", 1))
+	tt.Frame()
+	if tt.HasText("BigDebounced") {
+		t.Fatal("large document refreshed before debounce delay elapsed")
+	}
+	tt.Advance(previewDebounceDelay + 20*time.Millisecond)
+	tt.Frame()
+	if !tt.HasText("BigDebounced") {
+		t.Fatalf("large document did not refresh after debounce delay")
+	}
+}
+
+// TestMarkdownSideBySideOneWayScrollSync verifies that scrolling the left
+// editor drives the right preview using collected block anchors, while
+// scrolling the right preview alone does not move the left editor.
+func TestMarkdownSideBySideOneWayScrollSync(t *testing.T) {
+	a := New(settings.Default(), t.TempDir())
+	var b strings.Builder
+	for i := 1; i <= 80; i++ {
+		b.WriteString("## Heading ")
+		b.WriteString(strings.Repeat("word ", 4))
+		b.WriteString("\n\nBody paragraph text for scrolling.\n\n")
+	}
+	doc := docAt("/tmp/README.md", b.String())
+	a.addDocument(doc)
+	tt := ui.NewTester(a.View, 1000, 600)
+	tt.Frame()
+	a.ToggleMarkdownPreview()
+	tt.Frame()
+	tt.Frame() // Populate LayoutBounds -> previewAnchors.
+
+	tab := a.activeTab()
+	if len(tab.previewAnchors) == 0 {
+		t.Fatal("expected top-level block anchors to be collected for scroll sync")
+	}
+	if tab.previewScroll.MaxY <= 0 {
+		t.Fatal("expected scrollable preview")
+	}
+	if tab.previewScroll.Y != 0 {
+		t.Fatalf("preview started at %v, want 0", tab.previewScroll.Y)
+	}
+
+	// Scroll editor down -> preview follows.
+	midLine := doc.Buffer.LineCount() / 2
+	targetEditorY := tab.state.LineTop(midLine)
+	tab.state.SetScrollY(targetEditorY)
+	tt.Frame()
+	if tab.previewScroll.Y <= 0 {
+		t.Fatalf("preview did not follow editor scroll: editorY=%v previewY=%v", tab.state.ScrollY(), tab.previewScroll.Y)
+	}
+	syncedPreviewY := tab.previewScroll.Y
+
+	// Scroll editor further down -> preview advances monotonically.
+	tab.state.SetScrollY(tab.state.LineTop(doc.Buffer.LineCount() * 3 / 4))
+	tt.Frame()
+	if tab.previewScroll.Y <= syncedPreviewY {
+		t.Fatalf("preview did not advance on further editor scroll: was %v, now %v", syncedPreviewY, tab.previewScroll.Y)
+	}
+	editorBeforePreviewScroll := tab.state.ScrollY()
+
+	// Scroll preview independently -> editor stays put and preview does not snap back.
+	tab.previewScroll.Y = 0
+	tt.Frame()
+	if tab.state.ScrollY() != editorBeforePreviewScroll {
+		t.Fatalf("scrolling preview moved editor from %v to %v", editorBeforePreviewScroll, tab.state.ScrollY())
+	}
+	if tab.previewScroll.Y != 0 {
+		t.Fatalf("preview snapped back to %v without editor scrolling", tab.previewScroll.Y)
+	}
+
+	// Scrolling editor back to top returns preview to top.
+	tab.state.SetScrollY(0)
+	tt.Frame()
+	if tab.previewScroll.Y != 0 {
+		t.Fatalf("preview did not return to top: %v", tab.previewScroll.Y)
+	}
+}
+
+// TestMarkdownSideBySideInitialSyncFromScrolledEditor verifies that enabling
+// preview on an already-scrolled editor aligns the preview immediately.
+func TestMarkdownSideBySideInitialSyncFromScrolledEditor(t *testing.T) {
+	a := New(settings.Default(), t.TempDir())
+	doc := docAt("/tmp/README.md", strings.Repeat("## Section\n\nSome text.\n\n", 120))
+	a.addDocument(doc)
+	tt := ui.NewTester(a.View, 1000, 600)
+	tt.Frame()
+
+	tab := a.activeTab()
+	tab.state.SetScrollY(tab.state.LineTop(doc.Buffer.LineCount() / 2))
+	tt.Frame()
+
+	a.ToggleMarkdownPreview()
+	tt.Frame()
+	tt.Frame()
+	tt.Frame()
+	if tab.previewScroll.Y <= 0 {
+		t.Fatalf("preview stayed at %v when opened on a scrolled editor (editorY=%v)", tab.previewScroll.Y, tab.state.ScrollY())
+	}
+}
+
+// TestMarkdownSideBySideSplitsFiftyFiftyWithLongLines verifies that long
+// Markdown lines in the preview do not inflate the right pane's flex basis and
+// squeeze the left editor away from a 50/50 split.
+func TestMarkdownSideBySideSplitsFiftyFiftyWithLongLines(t *testing.T) {
+	a := New(settings.Default(), t.TempDir())
+	a.Settings.SidebarOpen = false
+	src := "# Changelog\n\n" + strings.Repeat("- 新增：这是一段很长的中文变更说明用来验证右侧预览的长行不会挤压左侧编辑区的百分之五十宽度占比。\n", 20)
+	a.addDocument(docAt("/tmp/CHANGELOG.md", src))
+	tt := ui.NewTester(a.View, 1200, 700)
+	tt.Frame()
+	a.ToggleMarkdownPreview()
+	tt.Frame()
+
+	tab := a.activeTab()
+	if tab.previewSplitPct != 50 {
+		t.Fatalf("previewSplitPct = %v, want 50", tab.previewSplitPct)
+	}
+	var splitX float32
+	found := false
+	for _, info := range tt.AccessAll() {
+		if info.Role == ui.RoleSplitter {
+			splitX = info.Bounds.X
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("expected a splitter between editor and preview")
+	}
+	wantX := float32(600)
+	if diff := splitX - wantX; diff < -3 || diff > 3 {
+		t.Fatalf("markdown preview splitter at X=%v in 1200-wide window, want ~%v (50/50)", splitX, wantX)
+	}
+}
+
+// TestMarkdownSideBySideExpandsOverMainSplitAndRestores verifies that when the
+// main window split is open, enabling Markdown preview expands across the full
+// content width (temporarily hiding the other split pane) and restores the main
+// split when preview closes or another tab is selected.
+func TestMarkdownSideBySideExpandsOverMainSplitAndRestores(t *testing.T) {
+	a := New(settings.Default(), t.TempDir())
+	a.Settings.SidebarOpen = false
+	a.addDocument(docAt("/tmp/left-only.txt", "left content"))
+	a.openSplit(false)
+	// Replace the duplicated tab in the right pane with README.md + notes.txt
+	// so left-only.txt exists exclusively in the left pane.
+	a.addDocument(docAt("/tmp/README.md", "# FullWidth\n\nLong preview text.\n"))
+	a.CloseTab(1, 0)
+	a.addDocument(docAt("/tmp/right-other.txt", "other right tab"))
+	a.activateTab(1, 0) // README.md active in right pane
+	tt := ui.NewTester(a.View, 1200, 700)
+	tt.Frame()
+
+	if !tt.HasText("left-only.txt") || !tt.HasText("README.md") {
+		t.Fatalf("expected both split panes visible before preview; texts %q", tt.Texts())
+	}
+
+	a.ToggleMarkdownPreview()
+	tt.Frame()
+	tab := a.activeTab()
+	if !tab.preview || tab.previewSplitPct != 50 {
+		t.Fatalf("preview=%v pct=%v, want true and 50", tab.preview, tab.previewSplitPct)
+	}
+	if !a.split {
+		t.Fatal("enabling preview should preserve main split state")
+	}
+	if tt.HasText("left-only.txt") {
+		t.Fatalf("other main split pane should be temporarily hidden while preview expands; texts %q", tt.Texts())
+	}
+	if !tt.HasText("FullWidth") {
+		t.Fatalf("preview did not render; texts %q", tt.Texts())
+	}
+	splitters := 0
+	var splitX float32
+	for _, info := range tt.AccessAll() {
+		if info.Role == ui.RoleSplitter {
+			splitters++
+			splitX = info.Bounds.X
+		}
+	}
+	if splitters != 1 {
+		t.Fatalf("splitters = %d while preview expanded, want 1 (preview's own)", splitters)
+	}
+	if diff := splitX - 600; diff < -3 || diff > 3 {
+		t.Fatalf("expanded preview splitter at X=%v in 1200-wide window, want ~600", splitX)
+	}
+
+	// Switching to a non-preview tab in the active pane restores the main split.
+	a.activateTab(1, 1)
+	tt.Frame()
+	if !tt.HasText("left-only.txt") {
+		t.Fatalf("switching to a non-preview tab did not restore main split; texts %q", tt.Texts())
+	}
+
+	// Switching back to the preview tab expands it again; closing preview restores main split.
+	a.activateTab(1, 0)
+	tt.Frame()
+	if tt.HasText("left-only.txt") {
+		t.Fatalf("returning to preview tab did not re-expand over main split; texts %q", tt.Texts())
+	}
+	a.ToggleMarkdownPreview()
+	tt.Frame()
+	if !a.split {
+		t.Fatal("main split state was lost after closing preview")
+	}
+	if !tt.HasText("left-only.txt") || !tt.HasText("README.md") {
+		t.Fatalf("main split did not restore after closing preview; texts %q", tt.Texts())
 	}
 }
 

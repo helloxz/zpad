@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/markdown/parser"
 	"github.com/helloxz/zpad/locales"
 )
@@ -35,12 +36,13 @@ const (
 	outlineCloseDelay = 250 * time.Millisecond
 )
 
-// tocHeading is one heading the outline lists: its text, level, block and
-// the anchor that scrolls the preview to it.
+// tocHeading is one heading the outline lists: its text, level, block, 0-based
+// source line and the anchor that scrolls the preview to it.
 type tocHeading struct {
 	level  int
 	text   string
 	block  int
+	line   int
 	anchor string
 }
 
@@ -64,6 +66,7 @@ func (d *Document) tocHeadings() ([]tocHeading, bool) {
 	}
 	p := parser.New(parser.Default)
 	p.Set(text)
+	scanOff, scanLine := 0, 0
 	for i := 1; i < p.Len(); i++ {
 		b := p.Block(i)
 		if b.Kind != parser.Heading {
@@ -73,10 +76,17 @@ func (d *Document) tocHeadings() ([]tocHeading, bool) {
 		if title == "" {
 			continue
 		}
+		off := min(max(b.Start, 0), len(text))
+		if off < scanOff {
+			scanOff, scanLine = 0, 0
+		}
+		scanLine += strings.Count(text[scanOff:off], "\n")
+		scanOff = off
 		d.toc = append(d.toc, tocHeading{
 			level:  b.Level,
 			text:   title,
 			block:  i,
+			line:   scanLine,
 			anchor: outlineAnchorPrefix + strconv.Itoa(i),
 		})
 	}
@@ -245,15 +255,22 @@ func (a *App) outlinePanel(c *ui.Context, t *ui.Theme, tab *Tab) {
 	}).Width(outlinePanelWidth).Height(height)
 }
 
-// jumpToHeading scrolls a preview to h and closes the outline.
+// jumpToHeading scrolls both the left editor and the right preview to h,
+// placing the caret at the heading's start, and closes the outline.
 func (a *App) jumpToHeading(tab *Tab, h tocHeading) {
 	if tab == nil || tab.doc == nil || tab.doc.md == nil {
 		return
 	}
+	line := min(max(h.line, 0), max(0, tab.doc.Buffer.LineCount()-1))
+	tab.state.GoTo(editor.Pos{Line: line, Col: 0})
+	tab.state.ScrollTo(line)
 	tab.doc.md.Anchor = h.anchor
 	tab.doc.md.AnchorVersion++
+	// Keep the one-way scroll sync from overriding this explicit jump until
+	// the editor scrolls again.
+	tab.previewSyncEditorY = tab.state.ScrollY()
+	tab.previewSyncInit = true
 	tab.resetOutline()
-	// Keep the keys with the preview the panel just scrolled.
 	a.focusEditor = true
 	a.update()
 }

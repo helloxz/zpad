@@ -789,9 +789,6 @@ func (a *App) revealHit(h searchHit) {
 		a.closeSearchPanel()
 		return
 	}
-	if tab.preview {
-		tab.preview = false
-	}
 	start, end, ok := a.matchFor(h)
 	if ok {
 		tab.state.Select(start, end)

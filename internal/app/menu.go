@@ -90,7 +90,7 @@ func (a *App) menuItems() []*mygo.MenuItem {
 			if a.diffOpen {
 				return
 			}
-			if tab := a.activeTab(); tab != nil && !tab.preview {
+			if tab := a.activeTab(); tab != nil {
 				tab.state.Run(editor.FindReplace)
 			}
 		}},

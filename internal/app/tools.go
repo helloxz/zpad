@@ -65,7 +65,7 @@ func isJSONTool(tool textTool) bool {
 // bar's choice alike; a read-only document and a Markdown preview cannot be
 // changed.
 func jsonWholeDoc(tab *Tab) bool {
-	if tab == nil || tab.doc.ReadOnly || tab.preview {
+	if tab == nil || tab.doc.ReadOnly {
 		return false
 	}
 	return tab.doc.Language != nil && tab.doc.Language.Name == "JSON"
@@ -170,7 +170,7 @@ func lineNumberPlan(tab *Tab) (map[int]int, int) {
 // reason it may not as a toast. A read-only or Markdown preview tab refuses
 // quietly: its tools are disabled in the menu.
 func (a *App) toolSelection(tab *Tab) bool {
-	if tab == nil || tab.doc.ReadOnly || tab.preview {
+	if tab == nil || tab.doc.ReadOnly {
 		return false
 	}
 	n := selectionBytes(tab)
@@ -293,7 +293,7 @@ func textToolErrorTitle(err error) string {
 // works on a whole JSON document with nothing selected, so it stays reachable
 // where Base64, MD5 and line numbers are grey. TestThemedMenusOpen pins it.
 func (a *App) toolMenu(m *ui.Menu, tab *Tab) {
-	editable := tab != nil && !tab.doc.ReadOnly && !tab.preview
+	editable := tab != nil && !tab.doc.ReadOnly
 	selected := 0
 	if editable {
 		selected = selectionBytes(tab)

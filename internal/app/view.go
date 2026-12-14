@@ -65,21 +65,16 @@ func (a *App) View(c *ui.Context) {
 		if c.Shortcut(ui.Cmd, ui.Key0) && !c.ShortcutRepeated() {
 			a.ResetFontSize()
 		}
-		// Escape leaves a Markdown preview wherever the focus is: the
-		// preview keeps a scroll state rather than a cursor, so there is
-		// nothing else for it to cancel. Dialogs, menus and toasts over
-		// the window take the key first, as overlays. A Vim editor takes
-		// Escape itself, as it leaves insert or visual mode.
+		// Vim's Escape runs in the focused editor when no modal overlay is
+		// open. Side-by-side Markdown preview keeps the editor active, so
+		// Escape stays with the editor rather than closing the preview.
 		if !a.searchOpen && !a.vimCmdOpen && !a.snippetsOpen && !a.snippetEditOpen &&
 			!a.groupEditOpen && !a.recentWorkspacesOpen && c.Shortcut(0, ui.KeyEscape) && !c.ShortcutRepeated() {
 			tab := a.activeTab()
-			switch {
-			case a.Settings.VimMode && tab != nil && tab.vim != nil && !tab.preview && tab.state.Focused():
+			if a.Settings.VimMode && tab != nil && tab.vim != nil && tab.state.Focused() {
 				tab.vim.Key(vim.KeyEscape, &vimHost{a: a, tab: tab})
 				a.applyVimState(tab)
 				a.update()
-			case tab != nil && tab.preview:
-				a.toggleTabPreview(tab)
 			}
 		}
 	}
@@ -854,8 +849,16 @@ func (a *App) toggleFolder(tp treePane, path string) {
 	a.update()
 }
 
+// previewTakesFullContent reports whether the active tab's side-by-side
+// Markdown preview temporarily expands across the full content area, hiding
+// the other window split pane until preview closes or another tab activates.
+func (a *App) previewTakesFullContent() bool {
+	tab := a.activeTab()
+	return tab != nil && tab.preview && isMarkdownDoc(tab.doc)
+}
+
 func (a *App) content(c *ui.Context, t *ui.Theme) {
-	if a.split {
+	if a.split && !a.previewTakesFullContent() {
 		if a.centerSplit {
 			w, h := c.Size()
 			if a.splitVertical {
@@ -894,11 +897,15 @@ func (a *App) content(c *ui.Context, t *ui.Theme) {
 		})
 		return
 	}
+	paneIdx := 0
+	if a.split {
+		paneIdx = a.activePane
+	}
 	// Grow(1) bounds the pane to the room left below the toolbar and the
 	// status bar: a long preview must scroll, not push the status bar out
 	// of the window.
 	ui.Box(c).Grow(1).FillWidth().MinHeight(0).Children(func() {
-		a.paneContent(c, t, 0)
+		a.paneContent(c, t, paneIdx)
 	})
 }
 
@@ -918,6 +925,21 @@ func halfSplit(room float32) float32 {
 		return room / 2
 	}
 	return (room - 1) / 2
+}
+
+// paneWidth returns the available width of window pane index in DIPs.
+func (a *App) paneWidth(c *ui.Context, index int) float32 {
+	w, _ := c.Size()
+	if a.Settings.SidebarOpen {
+		w -= a.Settings.SidebarWidth + 1
+	}
+	if a.split && !a.splitVertical && !a.previewTakesFullContent() {
+		if index == 0 {
+			return max(0, a.splitWidth)
+		}
+		return max(0, w-a.splitWidth-1)
+	}
+	return max(0, w)
 }
 
 func (a *App) paneContent(c *ui.Context, t *ui.Theme, index int) {
@@ -951,26 +973,58 @@ func (a *App) paneContent(c *ui.Context, t *ui.Theme, index int) {
 			}
 		}
 		drop := ui.Box(c).Grow(1).FillWidth().MinHeight(0).Children(func() {
+			a.flushImagePastes(tab)
+			buildEditor := func() {
+				v := editor.View(c, tab.state).Grow(1).FillWidth()
+				if tab.pendingScroll != nil {
+					y := *tab.pendingScroll
+					tab.pendingScroll = nil
+					tab.state.SetScrollY(y)
+				}
+				if a.focusEditor && index == a.activePane {
+					v.Bind(&a.editorRef)
+					a.editorRef.Focus(c)
+					a.focusEditor = false
+				}
+			}
 			if tab.preview {
-				sc := a.markdownPreview(c, t, tab, index, a.focusEditor && index == a.activePane)
+				room := a.paneWidth(c, index)
+				half := halfSplit(room)
+				if tab.previewSplitPct <= 0 {
+					tab.previewSplitPct = 50
+				}
+				minSide := min(previewSplitMinWidth, max(1, half))
+				var sc ui.Element
+				// Absolute wrappers inside each SplitPercent slot isolate
+				// Markdown text's max-content width from flex-basis so both
+				// sides split strictly at previewSplitPct (default 50/50).
+				sp := ui.SplitPercent(c.Key(fmt.Sprintf("markdown-split-%s-%d", tab.doc.ID, index)), &tab.previewSplitPct,
+					func() {
+						ui.Box(c).Fill().MinWidth(0).MinHeight(0).Children(func() {
+							ui.Column(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).Children(buildEditor)
+						})
+					},
+					func() {
+						ui.Box(c).Fill().MinWidth(0).MinHeight(0).Children(func() {
+							ui.Column(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).Children(func() {
+								sc = a.markdownPreview(c, t, tab, index)
+							})
+						})
+					},
+				)
+				sp.Grow(1).FillWidth().MinHeight(0).
+					SplitReset(50).
+					SplitLimits(ui.SplitLimits{
+						FirstMin:  minSide,
+						SecondMin: minSide,
+					})
 				if index != a.activePane && sc.FocusWithin() {
 					a.activePane = index
 					a.updateTitle()
 				}
 				return
 			}
-			a.flushImagePastes(tab)
-			v := editor.View(c, tab.state).Grow(1).FillWidth()
-			if tab.pendingScroll != nil {
-				y := *tab.pendingScroll
-				tab.pendingScroll = nil
-				tab.state.SetScrollY(y)
-			}
-			if a.focusEditor && index == a.activePane {
-				v.Bind(&a.editorRef)
-				a.editorRef.Focus(c)
-				a.focusEditor = false
-			}
+			buildEditor()
 		})
 		if files := drop.DroppedFiles(); len(files) > 0 {
 			a.setActivePane(index)
@@ -979,7 +1033,7 @@ func (a *App) paneContent(c *ui.Context, t *ui.Theme, index int) {
 		if drop.FileDragOver() {
 			drop.Border(2, t.Accent)
 		}
-		if !tab.preview && tab.state.Focused() && a.activePane != index {
+		if tab.state.Focused() && a.activePane != index {
 			a.activePane = index
 			a.updateTitle()
 		}
@@ -1456,7 +1510,7 @@ func whitespaceMode(v string) editor.Whitespace {
 }
 
 func (a *App) editorContextMenu(tab *Tab, m *ui.Menu) {
-	editable := tab != nil && !tab.doc.ReadOnly && !tab.preview
+	editable := tab != nil && !tab.doc.ReadOnly
 	if item := a.MenuShortcut(m.Item(locales.DeleteLine()).Disabled(!editable), shortcutDeleteLine); item.Chosen() {
 		a.DeleteLine(tab)
 	}
@@ -1467,7 +1521,9 @@ func (a *App) editorContextMenu(tab *Tab, m *ui.Menu) {
 	if tab != nil && isMarkdownDoc(tab.doc) {
 		can := a.canPreviewTab(tab)
 		label := locales.PreviewMarkdown()
-		if !can {
+		if tab.preview {
+			label = locales.BackToSource()
+		} else if !can {
 			label = locales.PreviewTooLarge()
 		}
 		if item := a.MenuShortcut(m.Item(label).Disabled(!can), shortcutMarkdownPreview); item.Chosen() {
@@ -1557,7 +1613,7 @@ func (a *App) statusBar(c *ui.Context, t *ui.Theme) {
 			}
 
 			doc := tab.doc
-			if a.Settings.VimMode && tab.vim != nil && !tab.preview {
+			if a.Settings.VimMode && tab.vim != nil {
 				a.vimModeBadge(c, t, tab)
 			}
 			if a.loading > 0 {
@@ -1613,11 +1669,10 @@ func (a *App) statusBar(c *ui.Context, t *ui.Theme) {
 			ui.Spacer(c)
 			if tab.preview {
 				ui.Text(c, locales.PreviewMode()).FontSize(11).TextColor(t.Accent)
-			} else {
-				ui.Text(c, cursorLabel(tab)).FontSize(11).TextColor(t.TextMuted)
-				if sel := selectionLabel(tab); sel != "" {
-					ui.Text(c, sel).FontSize(11).TextColor(t.TextMuted)
-				}
+			}
+			ui.Text(c, cursorLabel(tab)).FontSize(11).TextColor(t.TextMuted)
+			if sel := selectionLabel(tab); sel != "" {
+				ui.Text(c, sel).FontSize(11).TextColor(t.TextMuted)
 			}
 			ui.Text(c, formatSize(doc.Size)).FontSize(11).TextColor(t.TextMuted).
 				SingleLine().Shrink(0)

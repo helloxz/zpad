@@ -70,15 +70,17 @@ type Document struct {
 	// came from, mdLoadedImage notes on any goroutine that the preview
 	// decoded or fetched an image, and previewText caches the buffer at
 	// previewVersion.
-	md             *markdown.Options
-	mdPath         string
-	mdThemeUI      *ui.Theme
-	mdFontSize     float32
-	mdFontFamily   string
-	mdLoadedImage  atomic.Bool
-	previewText    string
-	previewVersion uint64
-	previewLoaded  bool
+	md                *markdown.Options
+	mdPath            string
+	mdThemeUI         *ui.Theme
+	mdFontSize        float32
+	mdFontFamily      string
+	mdLoadedImage     atomic.Bool
+	previewText       string
+	previewVersion    uint64
+	previewLoaded     bool
+	previewDirtyAt    time.Time
+	previewPendingVer uint64
 	// toc is the outline of the preview's text, built on demand and kept
 	// while tocVersion is the buffer's version; tocLoaded says it has been
 	// built, even when the text is too large to outline (toc is empty and

@@ -571,20 +571,13 @@ func TestJSONWholeDocumentLimit(t *testing.T) {
 	}
 }
 
-func TestJSONWholeDocumentReadOnlyAndPreview(t *testing.T) {
+func TestJSONWholeDocumentReadOnly(t *testing.T) {
 	a, tab := jsonTab(t, `{"a":1}`)
 	tab.doc.ReadOnly = true
 	tab.state.ReadOnly = true
 	a.runTextTool(tab, toolJSONFormat)
 	if got := tab.doc.Buffer.String(); got != `{"a":1}` {
 		t.Fatalf("read-only text %q", got)
-	}
-
-	b, tab2 := jsonTab(t, `{"a":1}`)
-	tab2.preview = true
-	b.runTextTool(tab2, toolJSONFormat)
-	if got := tab2.doc.Buffer.String(); got != `{"a":1}` {
-		t.Fatalf("preview text %q", got)
 	}
 }
 

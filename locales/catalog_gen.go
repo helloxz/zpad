@@ -366,11 +366,11 @@ func (msgs Messages) PreviewMarkdown() string {
 	return Catalog.Format(msgs.locale, "previewMarkdown", nil)
 }
 
-// BackToSource says "Back to Source"
+// BackToSource says "Close Preview"
 // in the language the app shows.
 func BackToSource() string { return In(i18n.Locale()).BackToSource() }
 
-// BackToSource says "Back to Source"
+// BackToSource says "Close Preview"
 // in the language of msgs.
 func (msgs Messages) BackToSource() string {
 	return Catalog.Format(msgs.locale, "backToSource", nil)

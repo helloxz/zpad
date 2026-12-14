@@ -136,11 +136,6 @@ func TestInsertSnippetIsRefusedWhereItCannotLand(t *testing.T) {
 			setup: func(_ *App, tab *Tab) { tab.doc.ReadOnly = true },
 			why:   locales.SnippetReadOnly(),
 		},
-		{
-			name:  "preview",
-			setup: func(_ *App, tab *Tab) { tab.preview = true },
-			why:   locales.SnippetNoPreview(),
-		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			a, tab, groups := snippetApp(t)
