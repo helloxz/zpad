@@ -69,6 +69,8 @@
   "closeTabsLeft": "Close Tabs to the Left",
   "closeTabsRight": "Close Tabs to the Right",
   "keepTabOpen": "Keep Tab Open",
+  "pinTab": "Pin Tab",
+  "unpinTab": "Unpin Tab",
   "moveToMainPane": "Move to Main Pane",
   "moveToOtherPane": "Move to Other Pane",
   "copyToMainPane": "Copy to Main Pane",

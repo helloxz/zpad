@@ -1040,8 +1040,9 @@ func (a *App) tabBar(c *ui.Context, t *ui.Theme, index int, p *Pane) {
 			})
 			area.Children(func() {
 				inner = ui.Row(c).Height(34).Children(func() {
-					for i := 0; i < len(p.tabs); i++ {
-						rects = append(rects, a.tabItem(c, t, index, p, i, p.tabs[i]).Bounds())
+					tabs := append([]*Tab(nil), p.tabs...)
+					for _, tab := range tabs {
+						rects = append(rects, a.tabItem(c, t, index, p, tab).Bounds())
 					}
 					if !a.tabOverflow[index] {
 						a.newTabButton(c, t, index)
@@ -1052,6 +1053,12 @@ func (a *App) tabBar(c *ui.Context, t *ui.Theme, index int, p *Pane) {
 			x, _, in := area.PointerPosition()
 			if in && len(rects) > 0 {
 				dropAt, caret = tabDropAt(rects, area.Bounds().X+x)
+				if over {
+					if src := a.dragTabSource(drag); src != nil {
+						dropAt = a.clampTabDrop(src.pinned, index, dropAt)
+						caret = caretForDropAt(rects, dropAt)
+					}
+				}
 			}
 			switch {
 			case in && over && drag.kind == dragTab && !a.tabStaysAt(drag, index, dropAt):
@@ -1066,8 +1073,14 @@ func (a *App) tabBar(c *ui.Context, t *ui.Theme, index int, p *Pane) {
 				})
 			}
 			if d, ok := ui.Drop[paneDrag](area); ok {
-				if d.kind == dragTab && in && len(rects) > 0 && !a.tabStaysAt(d, index, dropAt) {
-					a.dropTabAt(d, index, dropAt)
+				if d.kind == dragTab && in && len(rects) > 0 {
+					to := dropAt
+					if src := a.dragTabSource(d); src != nil {
+						to = a.clampTabDrop(src.pinned, index, to)
+					}
+					if !a.tabStaysAt(d, index, to) {
+						a.dropTabAt(d, index, to)
+					}
 				} else {
 					a.dropOnPane(d, index)
 				}
@@ -1097,6 +1110,22 @@ func tabDropAt(rects []ui.Rect, x float32) (int, float32) {
 	}
 	last := rects[len(rects)-1]
 	return len(rects), last.X + last.W
+}
+
+// caretForDropAt returns the x coordinate of the insertion bar for slot idx
+// among rects.
+func caretForDropAt(rects []ui.Rect, idx int) float32 {
+	if len(rects) == 0 {
+		return 0
+	}
+	if idx <= 0 {
+		return rects[0].X
+	}
+	if idx >= len(rects) {
+		last := rects[len(rects)-1]
+		return last.X + last.W
+	}
+	return rects[idx].X
 }
 
 // tabStaysAt reports whether a tab dragged from one pane to index to of
@@ -1134,8 +1163,8 @@ func (a *App) tabListButton(c *ui.Context, paneIdx int, p *Pane) {
 // below it; the title tooltip and the tab list carry the rest.
 const tabTextWidth float32 = 180
 
-func (a *App) tabItem(c *ui.Context, t *ui.Theme, paneIdx int, p *Pane, i int, tab *Tab) ui.Element {
-	active := i == p.active
+func (a *App) tabItem(c *ui.Context, t *ui.Theme, paneIdx int, p *Pane, tab *Tab) ui.Element {
+	active := tab == p.activeTab()
 	bg := theme.TabBar(t)
 	text := t.TextMuted
 	if active {
@@ -1147,7 +1176,7 @@ func (a *App) tabItem(c *ui.Context, t *ui.Theme, paneIdx int, p *Pane, i int, t
 		Radius(0).Background(bg).Label(tab.doc.Name()).
 		Tooltip(a.tabTooltip(tab)).Cursor(ui.CursorPointer).
 		Drag(paneDrag{kind: dragTab, pane: paneIdx, id: tab.doc.ID}).
-		PopoverMenu(func(m *ui.Menu) { a.tabContextMenu(m, paneIdx, i) }, menuCursorOptions()).
+		PopoverMenu(func(m *ui.Menu) { a.tabContextMenu(m, paneIdx, tab) }, menuCursorOptions()).
 		// A middle press closes the tab at once, as editors do, without
 		// activating it: MyGo's clicks are the primary button's, so the
 		// tab takes the press; other buttons go on as they would.
@@ -1155,7 +1184,9 @@ func (a *App) tabItem(c *ui.Context, t *ui.Theme, paneIdx int, p *Pane, i int, t
 			if ev.Kind != ui.InputPointerDown || ev.Button != 2 {
 				return false
 			}
-			a.CloseTab(paneIdx, i)
+			if idx := slices.Index(p.tabs, tab); idx >= 0 {
+				a.CloseTab(paneIdx, idx)
+			}
 			return true
 		})
 	if !active && b.Hovered() {
@@ -1183,21 +1214,37 @@ func (a *App) tabItem(c *ui.Context, t *ui.Theme, paneIdx int, p *Pane, i int, t
 			// A preview tab stands apart from the ones that stay.
 			name.Italic()
 		}
-		close := ui.ButtonBase(c.Key(key+"-close")).Size(16, 16).Center().Shrink(0).
-			Radius(4).Label(locales.Close()).Tooltip(locales.Close()).Cursor(ui.CursorPointer)
-		close.Children(func() {
-			ui.Icon(c, iconClose).FontSize(11).TextColor(t.TextMuted)
-		})
-		if close.Clicked() {
-			a.CloseTab(paneIdx, i)
-			closed = true
+		if tab.pinned {
+			pin := ui.ButtonBase(c.Key(key+"-pin")).Size(16, 16).Center().Shrink(0).
+				Radius(4).Label(locales.UnpinTab()).Tooltip(locales.UnpinTab()).Cursor(ui.CursorPointer)
+			pin.Children(func() {
+				ui.Icon(c, iconPin).FontSize(11).TextColor(t.Accent)
+			})
+			if pin.Clicked() {
+				a.onUI(func() { a.setTabPinnedByPointer(paneIdx, tab, false) })
+				closed = true
+			}
+		} else {
+			close := ui.ButtonBase(c.Key(key+"-close")).Size(16, 16).Center().Shrink(0).
+				Radius(4).Label(locales.Close()).Tooltip(locales.Close()).Cursor(ui.CursorPointer)
+			close.Children(func() {
+				ui.Icon(c, iconClose).FontSize(11).TextColor(t.TextMuted)
+			})
+			if close.Clicked() {
+				if idx := slices.Index(p.tabs, tab); idx >= 0 {
+					a.CloseTab(paneIdx, idx)
+				}
+				closed = true
+			}
 		}
 	})
 	if active {
 		b.BorderWidth(0, 0, 2, 0).BorderColor(t.Accent)
 	}
 	if b.Clicked() && !closed {
-		p.active = i
+		if idx := slices.Index(p.tabs, tab); idx >= 0 {
+			p.active = idx
+		}
 		a.activePane = paneIdx
 		a.focusEditor = true
 		a.updateTitle()
@@ -1217,32 +1264,56 @@ func (a *App) tabItem(c *ui.Context, t *ui.Theme, paneIdx int, p *Pane, i int, t
 	return b
 }
 
-// tabContextMenu fills a tab's context menu: closing it or the tabs
-// beside it, moving or copying it to the other pane, and the file
-// operations of a tab that has a path.
-func (a *App) tabContextMenu(m *ui.Menu, paneIdx, i int) {
+func hasClosableTab(tabs []*Tab) bool {
+	for _, tab := range tabs {
+		if !tab.pinned {
+			return true
+		}
+	}
+	return false
+}
+
+// tabContextMenu fills a tab's context menu: pinning, closing it or the tabs
+// beside it, moving or copying it to the other pane, and the file operations
+// of a tab that has a path.
+func (a *App) tabContextMenu(m *ui.Menu, paneIdx int, tab *Tab) {
 	p := a.pane(paneIdx)
-	if i < 0 || i >= len(p.tabs) {
+	i := slices.Index(p.tabs, tab)
+	if i < 0 {
 		return
 	}
-	// The items below can close or move this tab while the menu is built,
-	// so keep it now for the entry that opens it.
-	tab := p.tabs[i]
-	if tab.temporary {
-		if m.Item(locales.KeepTabOpen()).Chosen() {
-			a.pinDocument(tab.doc)
-			a.update()
+	canCloseLeft := hasClosableTab(p.tabs[:i])
+	canCloseRight := hasClosableTab(p.tabs[i+1:])
+	if tab.pinned {
+		if m.Item(locales.UnpinTab()).Chosen() {
+			a.onUI(func() { a.setTabPinnedByPointer(paneIdx, tab, false) })
 		}
-		m.Separator()
+	} else {
+		if tab.temporary {
+			if m.Item(locales.KeepTabOpen()).Chosen() {
+				a.pinDocument(tab.doc)
+				a.update()
+			}
+		}
+		if m.Item(locales.PinTab()).Chosen() {
+			a.onUI(func() { a.setTabPinnedByPointer(paneIdx, tab, true) })
+		}
 	}
+	m.Separator()
 	if m.Item(locales.CloseTab()).Chosen() {
-		a.CloseTab(paneIdx, i)
+		if idx := slices.Index(p.tabs, tab); idx >= 0 {
+			a.closeTab(paneIdx, idx, true)
+		}
 	}
-	if m.Item(locales.CloseTabsLeft()).Disabled(i == 0).Chosen() {
-		a.closeTabs(paneIdx, p.tabs[:i])
+	if m.Item(locales.CloseTabsLeft()).Disabled(!canCloseLeft).Chosen() {
+		if idx := slices.Index(p.tabs, tab); idx > 0 {
+			a.closeTabs(paneIdx, p.tabs[:idx])
+		}
 	}
-	if m.Item(locales.CloseTabsRight()).Disabled(i == len(p.tabs)-1).Chosen() {
-		a.closeTabs(paneIdx, p.tabs[i+1:])
+	if m.Item(locales.CloseTabsRight()).Disabled(!canCloseRight).Chosen() {
+		if idx := slices.Index(p.tabs, tab); idx >= 0 && idx+1 < len(p.tabs) {
+			a.closeTabs(paneIdx, p.tabs[idx+1:])
+		}
 	}
 	m.Separator()
 	toMain := paneIdx != 0
@@ -1435,7 +1506,8 @@ func (a *App) editorContextMenu(tab *Tab, m *ui.Menu) {
 			}
 		})
 	})
-	if m.Item(locales.CloseTab()).Chosen() {
+	active := a.activeTab()
+	if m.Item(locales.CloseTab()).Disabled(active != nil && active.pinned).Chosen() {
 		a.CloseActiveTab()
 	}
 }

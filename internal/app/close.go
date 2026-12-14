@@ -186,15 +186,24 @@ func dirtyDetail(docs []*Document) string {
 	return strings.Join(names, ", ")
 }
 
-// closeTabs closes the tabs of a pane, asking once about the documents
-// among them with unsaved changes.
+// closeTabs closes the unpinned tabs of a pane, asking once about the
+// documents among them with unsaved changes.
 func (a *App) closeTabs(paneIdx int, tabs []*Tab) {
 	if a.busy || len(tabs) == 0 {
 		return
 	}
-	// Snapshot the list: callers pass a slice of the pane's tab array, and
-	// removeTab shifts that array under us, which would skip tabs.
-	tabs = append([]*Tab(nil), tabs...)
+	// Snapshot the closable tabs: callers pass a slice of the pane's tab
+	// array, removeTab shifts that array under us, and pinned tabs stay open.
+	closable := make([]*Tab, 0, len(tabs))
+	for _, tab := range tabs {
+		if !tab.pinned {
+			closable = append(closable, tab)
+		}
+	}
+	if len(closable) == 0 {
+		return
+	}
+	tabs = closable
 	docs := dirtyTabDocs(tabs)
 	if len(docs) == 0 {
 		// Closing from a tab's menu happens during a frame; remove the

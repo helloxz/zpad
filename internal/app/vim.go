@@ -461,10 +461,13 @@ func (a *App) runVimEx(tab *Tab, command string) {
 func (a *App) saveVimAndClose(tab *Tab) {
 	a.saveTab(tab, false, func() {
 		// The save runs with a.busy still set, so CloseTab would refuse;
-		// the document is clean now, and removing it is what closing does.
-		if pane, _, ok := a.tabLocation(tab); ok {
-			a.removeTabByPointer(pane, tab)
-			a.update()
+		// the document is clean now, and removing it is what closing does,
+		// unless the tab is pinned.
+		if !tab.pinned {
+			if pane, _, ok := a.tabLocation(tab); ok {
+				a.removeTabByPointer(pane, tab)
+				a.update()
+			}
 		}
 	})
 }

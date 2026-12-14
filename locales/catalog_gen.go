@@ -486,6 +486,26 @@ func (msgs Messages) KeepTabOpen() string {
 	return Catalog.Format(msgs.locale, "keepTabOpen", nil)
 }
 
+// PinTab says "Pin Tab"
+// in the language the app shows.
+func PinTab() string { return In(i18n.Locale()).PinTab() }
+
+// PinTab says "Pin Tab"
+// in the language of msgs.
+func (msgs Messages) PinTab() string {
+	return Catalog.Format(msgs.locale, "pinTab", nil)
+}
+
+// UnpinTab says "Unpin Tab"
+// in the language the app shows.
+func UnpinTab() string { return In(i18n.Locale()).UnpinTab() }
+
+// UnpinTab says "Unpin Tab"
+// in the language of msgs.
+func (msgs Messages) UnpinTab() string {
+	return Catalog.Format(msgs.locale, "unpinTab", nil)
+}
+
 // MoveToMainPane says "Move to Main Pane"
 // in the language the app shows.
 func MoveToMainPane() string { return In(i18n.Locale()).MoveToMainPane() }

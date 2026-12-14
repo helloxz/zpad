@@ -28,7 +28,7 @@ func TestRoundTrip(t *testing.T) {
 		SplitWidth:    720,
 		SplitHeight:   420,
 		ActivePane:    1,
-		Left:          PaneState{Tabs: []TabState{{Path: "/a.md", ScrollY: 12}, {Path: "/b.json"}}, Active: 1},
+		Left:          PaneState{Tabs: []TabState{{Path: "/a.md", ScrollY: 12, Pinned: true}, {Path: "/b.json"}}, Active: 1},
 		Right:         PaneState{Tabs: []TabState{{Path: "/c.css", ScrollY: 4}}, Active: 0},
 		SidebarOpen:   true,
 		SidebarWidth:  260,

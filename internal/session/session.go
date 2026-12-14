@@ -27,6 +27,9 @@ type TabState struct {
 	// bar, by name; "" for none. A tab with a path takes its language from
 	// the file name.
 	Language string `json:"language,omitempty"`
+	// Pinned marks a tab that stays at the left of its pane and ignores
+	// close actions until unpinned.
+	Pinned bool `json:"pinned,omitempty"`
 }
 
 // PaneState is the tabs of one pane and the one chosen.

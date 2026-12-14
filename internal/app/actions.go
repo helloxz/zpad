@@ -566,13 +566,21 @@ func (a *App) CloseActiveTab() {
 	a.CloseTab(a.activePane, p.active)
 }
 
-// CloseTab closes tab i of a pane, asking to save when it has changes.
+// CloseTab closes tab i of a pane, skipping pinned tabs and asking to save
+// when it has changes.
 func (a *App) CloseTab(paneIdx, i int) {
+	a.closeTab(paneIdx, i, false)
+}
+
+func (a *App) closeTab(paneIdx, i int, allowPinned bool) {
 	p := a.pane(paneIdx)
 	if i < 0 || i >= len(p.tabs) || a.busy {
 		return
 	}
 	tab := p.tabs[i]
+	if tab.pinned && !allowPinned {
+		return
+	}
 	if !tab.doc.Buffer.Modified() {
 		// Closing from a tab's button happens during a frame; remove the
 		// tab after it, not while its bar is being built.

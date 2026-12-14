@@ -199,6 +199,7 @@ func (a *App) restoreSession(st session.State) {
 				doc:           doc,
 				state:         &editor.State{Buffer: doc.Buffer, ReadOnly: doc.ReadOnly},
 				pendingScroll: &y,
+				pinned:        ts.Pinned,
 			})
 		}
 		p.active = ps.Active
@@ -209,6 +210,7 @@ func (a *App) restoreSession(st session.State) {
 				p.active = len(p.tabs) - 1
 			}
 		}
+		p.normalizePinnedOrder()
 		return p
 	}
 	a.left = loadPane(st.Left)
@@ -287,6 +289,7 @@ func (a *App) paneState(p Pane) session.PaneState {
 		ts := session.TabState{
 			Path:    tab.doc.Path,
 			ScrollY: float32(tab.state.ScrollY()),
+			Pinned:  tab.pinned,
 		}
 		if a.Settings.KeepUnsaved {
 			ts.Draft = tab.doc.DraftID

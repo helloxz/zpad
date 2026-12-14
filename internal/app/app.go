@@ -37,6 +37,9 @@ type Tab struct {
 	// opens one, the next single click replaces it, and a double click, an
 	// edit, a save or moving it to the other pane keeps it for good.
 	temporary bool
+	// pinned marks a tab locked to the left section of its pane: close
+	// actions skip it until the user unpins it.
+	pinned bool
 	// vim is the tab's modal state while Vim mode is on; nil when it is off
 	// or the tab has not been shown since it was turned on.
 	vim *vim.Session
@@ -102,6 +105,37 @@ func (p *Pane) activeTab() *Tab {
 		return nil
 	}
 	return p.tabs[p.active]
+}
+
+// pinnedCount returns how many tabs in p are pinned. Pinned tabs always form
+// the prefix p.tabs[:pinnedCount()].
+func (p *Pane) pinnedCount() int {
+	n := 0
+	for _, tab := range p.tabs {
+		if tab.pinned {
+			n++
+		}
+	}
+	return n
+}
+
+// normalizePinnedOrder stably moves pinned tabs ahead of unpinned ones while
+// keeping the active tab selected.
+func (p *Pane) normalizePinnedOrder() {
+	chosen := p.activeTab()
+	pinned := make([]*Tab, 0, len(p.tabs))
+	unpinned := make([]*Tab, 0, len(p.tabs))
+	for _, tab := range p.tabs {
+		if tab.pinned {
+			pinned = append(pinned, tab)
+		} else {
+			unpinned = append(unpinned, tab)
+		}
+	}
+	p.tabs = append(pinned, unpinned...)
+	if chosen != nil {
+		p.active = slices.Index(p.tabs, chosen)
+	}
 }
 
 // The sidebar's tabs.
@@ -974,6 +1008,82 @@ func (a *App) dropTabAt(d paneDrag, pane, to int) {
 	}
 }
 
+// setTabPinned pins or unpins tab i of paneIdx, moving it to the end of the
+// pinned section or the start of the unpinned section while keeping the active
+// tab selected. Pinning a preview tab also makes it permanent.
+func (a *App) setTabPinned(paneIdx, i int, pinned bool) {
+	p := a.pane(paneIdx)
+	if i < 0 || i >= len(p.tabs) {
+		return
+	}
+	tab := p.tabs[i]
+	if tab.pinned == pinned {
+		return
+	}
+	chosen := p.activeTab()
+	wasTemporary := tab.temporary
+	tab.pinned = pinned
+	if pinned {
+		tab.temporary = false
+	}
+	p.tabs = slices.Delete(p.tabs, i, i+1)
+	pos := p.pinnedCount()
+	p.tabs = slices.Insert(p.tabs, pos, tab)
+	if chosen != nil {
+		p.active = slices.Index(p.tabs, chosen)
+	}
+	if pinned && wasTemporary && tab.doc.Path != "" {
+		a.recordRecentFile(tab.doc.Path)
+	}
+	a.revealPane, a.revealDoc = paneIdx, tab.doc.ID
+	a.saveSession()
+	a.update()
+}
+
+func (a *App) setTabPinnedByPointer(paneIdx int, target *Tab, pinned bool) {
+	p := a.pane(paneIdx)
+	for i, tab := range p.tabs {
+		if tab == target {
+			a.setTabPinned(paneIdx, i, pinned)
+			return
+		}
+	}
+}
+
+// dragTabSource returns the tab carried by d, or nil if d is not a tab drag or
+// the tab is no longer in its source pane.
+func (a *App) dragTabSource(d paneDrag) *Tab {
+	if d.kind != dragTab || d.pane < 0 || d.pane > 1 {
+		return nil
+	}
+	for _, tab := range a.pane(d.pane).tabs {
+		if tab.doc.ID == d.id {
+			return tab
+		}
+	}
+	return nil
+}
+
+// clampTabDrop constrains a drop index to the pinned or unpinned section of
+// dstPane; a negative index targets the end of that section.
+func (a *App) clampTabDrop(pinned bool, dstPane, to int) int {
+	dst := a.pane(dstPane)
+	p := dst.pinnedCount()
+	if pinned {
+		if to < 0 || to > p {
+			return p
+		}
+		return to
+	}
+	if to < 0 || to > len(dst.tabs) {
+		return len(dst.tabs)
+	}
+	if to < p {
+		return p
+	}
+	return to
+}
+
 // moveTabAt moves a pane's tab to index to of a pane, -1 for the end:
 // within one pane that reorders its tabs, which needs to, and across the
 // two that moves the tab there, or shows the copy the target already has.
@@ -998,9 +1108,7 @@ func (a *App) moveTabAt(srcPane, idx, dstPane, to int) {
 		return
 	}
 	tab := src.tabs[idx]
-	if to < 0 || to > len(dst.tabs) {
-		to = len(dst.tabs)
-	}
+	to = a.clampTabDrop(tab.pinned, dstPane, to)
 	// A tab the user moved is theirs: it no longer makes way for the next
 	// single click in its new pane.
 	tab.temporary = false
@@ -1025,6 +1133,13 @@ func (a *App) moveTabAt(srcPane, idx, dstPane, to int) {
 	if target < 0 {
 		dst.tabs = slices.Insert(dst.tabs, to, tab)
 		target = to
+	} else if tab.pinned && !dst.tabs[target].pinned {
+		other := dst.tabs[target]
+		other.pinned = true
+		other.temporary = false
+		dst.tabs = slices.Delete(dst.tabs, target, target+1)
+		target = dst.pinnedCount()
+		dst.tabs = slices.Insert(dst.tabs, target, other)
 	}
 	dst.active = target
 	a.activePane = dstPane
@@ -1049,14 +1164,12 @@ func (a *App) reorderTab(paneIdx, idx, to int) {
 	if to < 0 {
 		return
 	}
-	if to > len(p.tabs) {
-		to = len(p.tabs)
-	}
+	tab, chosen := p.tabs[idx], p.activeTab()
+	to = a.clampTabDrop(tab.pinned, paneIdx, to)
 	// Dropped where it is, or right after itself, the tab stays.
 	if to == idx || to == idx+1 {
 		return
 	}
-	tab, chosen := p.tabs[idx], p.activeTab()
 	tabs := slices.Delete(p.tabs, idx, idx+1)
 	if to > idx {
 		to--
@@ -1146,24 +1259,33 @@ func (a *App) openSplit(vertical bool) {
 }
 
 // closeSplit merges the second pane into the first, keeping the tabs only
-// it had.
+// it had and preserving pinned state.
 func (a *App) closeSplit() {
 	if !a.split {
 		return
 	}
+	chosen := a.left.activeTab()
 	for _, rt := range a.right.tabs {
-		duplicate := false
+		var existing *Tab
 		for _, lt := range a.left.tabs {
 			if lt.doc == rt.doc {
-				duplicate = true
+				existing = lt
 				break
 			}
 		}
-		if !duplicate {
-			a.left.tabs = append(a.left.tabs, rt)
+		if existing != nil {
+			if rt.pinned && !existing.pinned {
+				existing.pinned = true
+				existing.temporary = false
+			}
+			continue
 		}
+		a.left.tabs = append(a.left.tabs, rt)
 	}
-	if a.left.active < 0 && len(a.left.tabs) > 0 {
+	a.left.normalizePinnedOrder()
+	if chosen != nil {
+		a.left.active = slices.Index(a.left.tabs, chosen)
+	} else if a.left.active < 0 && len(a.left.tabs) > 0 {
 		a.left.active = 0
 	}
 	a.right = Pane{active: -1}
