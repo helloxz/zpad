@@ -373,6 +373,15 @@ type closeRequest struct {
 - 弹窗与切换行为：复用 `ui.DialogBase` + 搜索框 + `ui.List`（`theme.ResultList`，启用 `KeepAccent` 并由 `ui.List` 统一绘制选中与悬停背景，避免双重背景色），支持实时过滤（按文件夹名、完整路径及 `~` 缩写路径）、面板级 `↑`/`↓` 选择（无论焦点在搜索框还是弹窗其他位置均有效）、`↵` 切换、`Esc` 关闭、当前工作区高亮标注、单条 `×` 移除、清空历史及「打开文件夹」兜底按钮。切换前在后台 goroutine 校验目录是否存在（避免阻塞主线程），缺失时弹错误 toast；切换仍走 `setWorkspace`，只替换工作区根目录与文件树，保留已打开标签与草稿。
 - 测试：`internal/recent` 覆盖去重、20 条上限、持久化往返、重命名 rebase、移除、清空、损坏备份、过滤与 `~` 缩写；`internal/app/recent_workspaces_test.go` 覆盖文件菜单、保留快捷键、`CmdOrCtrl+Alt+O` 打开与切换保留标签、搜索过滤、移除、清空、目录缺失 toast、会话恢复记录、重命名同步与空态面板入口，并更新 `TestSidebarMenuByTab` / `TestCloseWorkspaceMenu`。
 
+### 后续增强：打开最近文件（2026-12-14）
+
+复用 `internal/recent` 记录最近打开过的文件，并在「文件」菜单提供二级子菜单：
+
+- 独立存储：`recent.LoadFiles` 写入用户数据目录的 `recent-files.json`（原子写、损坏备份 `.bak`），按最近使用倒序保留最多 **50 条**，与 `recent-workspaces.json`、会话恢复和设置重置互不干扰；Windows 便携版自动随 `zpad-data` 存放。
+- 记录规则：永久打开文件、拖拽/命令行打开、保存/另存为、以及预览标签固定（双击、拖拽、右键固定、编辑触发 `pinModifiedTabs`）时记入；单点浏览产生的预览标签和「查看日志」的 `zpad.log` 不记入；老用户升级后首次恢复会话且历史为空时自动补记一次已打开标签。运行态顺手在后台调用 `mygo.App.AddRecentDocument` / `ClearRecentDocuments` 同步系统 Dock / 任务栏最近文档列表。
+- 菜单与失效处理：文件菜单在「打开最近工作区」下方新增「打开最近文件」二级子菜单，展示 `文件名 — 缩写目录`（超长中间省略）和底部的「清空历史」；无记录时显示置灰的「暂无最近打开的文件」。点击项若已打开直接激活，否则在后台校验文件存在后打开；若文件已外部删除或移动，弹错误 toast 并自动从列表移除该失效条目。应用内重命名与删除文件/目录时同步更新或清理 `recent-files.json`。
+- 测试：`internal/recent` 新增 50 条上限与 `RemoveWithin` 覆盖；`internal/app/recent_files_test.go` 覆盖空态、打开/重开、清空历史、跳过预览标签与日志、固定与编辑触发记录、会话补记、重命名/删除同步以及外部删除提示并自动移除。
+
 ## 9. 签收
 | 项目 | 内容 |
 | --- | --- |

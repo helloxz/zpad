@@ -330,8 +330,9 @@ type App struct {
 	snippetsList  ui.ListState
 	snippetsGroup int
 
-	// Recent workspaces store and modal switcher state.
+	// Recent workspaces and recent files stores, plus workspace switcher modal state.
 	recentWorkspaces      *recent.Store
+	recentFiles           *recent.Store
 	recentWorkspacesOpen  bool
 	recentWorkspacesFocus bool
 	recentWorkspacesQuery string
@@ -719,6 +720,9 @@ func (a *App) addDocumentAtMode(paneIdx int, doc *Document, preview bool) {
 		if tab.doc == doc {
 			if !preview {
 				a.pinDocument(doc)
+				if doc.Path != "" {
+					a.recordRecentFile(doc.Path)
+				}
 			}
 			p.active = i
 			a.activePane = paneIdx
@@ -729,6 +733,9 @@ func (a *App) addDocumentAtMode(paneIdx int, doc *Document, preview bool) {
 	}
 	if !preview {
 		a.pinDocument(doc)
+		if doc.Path != "" {
+			a.recordRecentFile(doc.Path)
+		}
 	}
 	if preview {
 		if i := p.previewTab(); i >= 0 && !p.tabs[i].doc.Buffer.Modified() {
@@ -777,12 +784,17 @@ func (a *App) replacePreviewTab(p *Pane, i int, doc *Document) {
 // pinDocument makes every tab showing doc permanent, so that a file opened
 // for good is never replaced in either pane.
 func (a *App) pinDocument(doc *Document) {
+	pinned := false
 	for _, p := range []*Pane{&a.left, &a.right} {
 		for _, tab := range p.tabs {
-			if tab.doc == doc {
+			if tab.doc == doc && tab.temporary {
 				tab.temporary = false
+				pinned = true
 			}
 		}
+	}
+	if pinned && doc.Path != "" {
+		a.recordRecentFile(doc.Path)
 	}
 }
 
@@ -804,6 +816,9 @@ func (a *App) pinModifiedTabs() {
 		for _, tab := range p.tabs {
 			if tab.temporary && tab.doc.Buffer.Modified() {
 				tab.temporary = false
+				if tab.doc.Path != "" {
+					a.recordRecentFile(tab.doc.Path)
+				}
 			}
 		}
 	}

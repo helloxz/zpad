@@ -41,6 +41,7 @@ func (a *App) menuItems() []*mygo.MenuItem {
 		{Label: locales.OpenFileEllipsis(), Accelerator: "CmdOrCtrl+O", Click: func(*mygo.MenuItem, *mygo.Window) { a.OpenFileDialog() }},
 		{Label: locales.OpenFolderEllipsis(), Accelerator: "CmdOrCtrl+Shift+O", Click: func(*mygo.MenuItem, *mygo.Window) { a.OpenFolderDialog() }},
 		{Label: locales.OpenRecentWorkspacesEllipsis(), Accelerator: "CmdOrCtrl+Alt+O", Click: func(*mygo.MenuItem, *mygo.Window) { a.openRecentWorkspaces() }},
+		{Label: locales.OpenRecentFiles(), Submenu: a.recentFilesMenuItems()},
 		mygo.Separator(),
 		{Label: locales.Save(), Accelerator: "CmdOrCtrl+S", Click: func(*mygo.MenuItem, *mygo.Window) { a.SaveActive() }},
 		{Label: locales.SaveAs(), Accelerator: "CmdOrCtrl+Shift+S", Click: func(*mygo.MenuItem, *mygo.Window) { a.SaveAsActive() }},

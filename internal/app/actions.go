@@ -725,6 +725,7 @@ func (a *App) saveTab(tab *Tab, saveAs bool, then func()) {
 			a.clearPreviewIfNotMarkdown(tab.doc)
 			tab.doc.Buffer.MarkSaved()
 			a.forgetDraft(tab.doc)
+			a.recordRecentFile(path)
 			a.updateTitle()
 			if then != nil {
 				then()

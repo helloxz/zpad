@@ -133,6 +133,7 @@ func (a *App) finishRename(old, newPath string) {
 		a.treeGeneration++
 	}
 	a.renameRecentWorkspace(old, newPath)
+	a.renameRecentFile(old, newPath)
 	a.rebaseTreeStates(old, newPath)
 	a.refreshTrees()
 	a.treeSelected = -1
@@ -329,6 +330,7 @@ func (a *App) deletePath(path string, isDir bool) {
 // the trees.
 func (a *App) finishDelete(path string) {
 	a.closeTabsWithin(path)
+	a.deleteRecentFile(path)
 	a.forgetTreePaths(path)
 	a.refreshTrees()
 	a.updateTitle()

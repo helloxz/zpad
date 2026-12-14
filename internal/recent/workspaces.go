@@ -18,37 +18,65 @@ import (
 )
 
 const (
-	// FileName is the file in the user data directory.
+	// FileName is the workspaces file in the user data directory.
 	FileName = "recent-workspaces.json"
+	// FilesFileName is the recent files list in the user data directory.
+	FilesFileName = "recent-files.json"
 	// Version is the format the store writes.
 	Version = 1
 	// MaxWorkspaces is the maximum number of recent workspaces kept.
 	MaxWorkspaces = 20
+	// MaxFiles is the maximum number of recent files kept.
+	MaxFiles = 50
 )
 
-type fileFormat struct {
+type workspacesFileFormat struct {
 	Version    int      `json:"version"`
 	Workspaces []string `json:"workspaces"`
 }
 
-// Store holds the recently opened workspace paths and the directory they are
+type filesFileFormat struct {
+	Version int      `json:"version"`
+	Files   []string `json:"files"`
+}
+
+// Store holds a bounded list of recently opened paths and the file they are
 // saved in. Methods are intended for the UI thread, matching settings and
 // snippets.
 type Store struct {
-	dir    string
-	paths  []string
-	onDisk bool
+	dir      string
+	fileName string
+	max      int
+	isFiles  bool
+	paths    []string
+	onDisk   bool
 }
 
 // Load reads dir/recent-workspaces.json. A missing file returns an empty
 // store; a corrupt file is backed up as recent-workspaces.json.bak and an
 // empty store is returned.
 func Load(dir string) (*Store, error) {
-	s := &Store{dir: dir}
+	return loadStore(dir, FileName, MaxWorkspaces, false)
+}
+
+// LoadFiles reads dir/recent-files.json with a cap of MaxFiles entries.
+// A missing file returns an empty store; a corrupt file is backed up as
+// recent-files.json.bak and an empty store is returned.
+func LoadFiles(dir string) (*Store, error) {
+	return loadStore(dir, FilesFileName, MaxFiles, true)
+}
+
+func loadStore(dir, fileName string, maxItems int, isFiles bool) (*Store, error) {
+	s := &Store{
+		dir:      dir,
+		fileName: fileName,
+		max:      maxItems,
+		isFiles:  isFiles,
+	}
 	if dir == "" {
 		return s, nil
 	}
-	path := filepath.Join(dir, FileName)
+	path := filepath.Join(dir, fileName)
 	data, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return s, nil
@@ -56,14 +84,32 @@ func Load(dir string) (*Store, error) {
 	if err != nil {
 		return s, err
 	}
-	var f fileFormat
-	if err := json.Unmarshal(data, &f); err != nil {
-		_ = os.WriteFile(path+".bak", data, 0o600)
-		return s, nil
+	var raw []string
+	if isFiles {
+		var f filesFileFormat
+		if err := json.Unmarshal(data, &f); err != nil {
+			_ = os.WriteFile(path+".bak", data, 0o600)
+			return s, nil
+		}
+		raw = f.Files
+	} else {
+		var f workspacesFileFormat
+		if err := json.Unmarshal(data, &f); err != nil {
+			_ = os.WriteFile(path+".bak", data, 0o600)
+			return s, nil
+		}
+		raw = f.Workspaces
 	}
-	s.paths = normalizeList(f.Workspaces)
+	s.paths = normalizeList(raw, s.limit())
 	s.onDisk = true
 	return s, nil
+}
+
+func (s *Store) limit() int {
+	if s.max > 0 {
+		return s.max
+	}
+	return MaxWorkspaces
 }
 
 // Paths returns the recorded workspaces, most recently used first.
@@ -82,8 +128,8 @@ func (s *Store) Count() int {
 	return len(s.paths)
 }
 
-// Touch records path as the most recently opened workspace, deduplicating
-// existing entries and enforcing MaxWorkspaces.
+// Touch records path as the most recently opened entry, deduplicating
+// existing entries and enforcing the store's maximum count.
 func (s *Store) Touch(path string) error {
 	clean := cleanPath(path)
 	if clean == "" {
@@ -92,10 +138,11 @@ func (s *Store) Touch(path string) error {
 	if len(s.paths) > 0 && s.paths[0] == clean && s.onDisk {
 		return nil
 	}
-	next := make([]string, 0, min(len(s.paths)+1, MaxWorkspaces))
+	limit := s.limit()
+	next := make([]string, 0, min(len(s.paths)+1, limit))
 	next = append(next, clean)
 	for _, existing := range s.paths {
-		if len(next) >= MaxWorkspaces {
+		if len(next) >= limit {
 			break
 		}
 		if SamePath(existing, clean) {
@@ -127,7 +174,29 @@ func (s *Store) Remove(path string) error {
 	return s.save()
 }
 
-// Clear forgets all recent workspaces.
+// RemoveWithin deletes any recorded entry equal to or nested inside dir.
+func (s *Store) RemoveWithin(dir string) error {
+	clean := cleanPath(dir)
+	if clean == "" || len(s.paths) == 0 {
+		return nil
+	}
+	next := make([]string, 0, len(s.paths))
+	removed := false
+	for _, existing := range s.paths {
+		if _, ok := relWithin(existing, clean); ok {
+			removed = true
+			continue
+		}
+		next = append(next, existing)
+	}
+	if !removed {
+		return nil
+	}
+	s.paths = next
+	return s.save()
+}
+
+// Clear forgets all recent entries.
 func (s *Store) Clear() error {
 	if len(s.paths) == 0 {
 		return nil
@@ -159,7 +228,7 @@ func (s *Store) Rename(oldPath, newPath string) error {
 	if !changed {
 		return nil
 	}
-	s.paths = normalizeList(updated)
+	s.paths = normalizeList(updated, s.limit())
 	return s.save()
 }
 
@@ -226,8 +295,11 @@ func cleanPath(p string) string {
 	return filepath.Clean(p)
 }
 
-func normalizeList(raw []string) []string {
-	out := make([]string, 0, min(len(raw), MaxWorkspaces))
+func normalizeList(raw []string, limit int) []string {
+	if limit <= 0 {
+		limit = MaxWorkspaces
+	}
+	out := make([]string, 0, min(len(raw), limit))
 	for _, p := range raw {
 		clean := cleanPath(p)
 		if clean == "" {
@@ -244,7 +316,7 @@ func normalizeList(raw []string) []string {
 			continue
 		}
 		out = append(out, clean)
-		if len(out) >= MaxWorkspaces {
+		if len(out) >= limit {
 			break
 		}
 	}
@@ -288,19 +360,34 @@ func (s *Store) save() error {
 	if s.dir == "" {
 		return nil
 	}
+	fileName := s.fileName
+	if fileName == "" {
+		fileName = FileName
+	}
 	list := s.paths
 	if list == nil {
 		list = []string{}
 	}
-	data, err := json.MarshalIndent(fileFormat{
-		Version:    Version,
-		Workspaces: list,
-	}, "", "  ")
+	var (
+		data []byte
+		err  error
+	)
+	if s.isFiles {
+		data, err = json.MarshalIndent(filesFileFormat{
+			Version: Version,
+			Files:   list,
+		}, "", "  ")
+	} else {
+		data, err = json.MarshalIndent(workspacesFileFormat{
+			Version:    Version,
+			Workspaces: list,
+		}, "", "  ")
+	}
 	if err != nil {
 		return err
 	}
 	data = append(data, '\n')
-	if err := atomicfile.Write(s.dir, FileName, data); err != nil {
+	if err := atomicfile.Write(s.dir, fileName, data); err != nil {
 		return err
 	}
 	s.onDisk = true

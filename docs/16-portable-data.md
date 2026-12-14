@@ -29,6 +29,7 @@ zpad-data\
 ├── settings.json
 ├── session.json
 ├── recent-workspaces.json
+├── recent-files.json
 ├── snippets.json
 ├── stats.json
 ├── drafts\

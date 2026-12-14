@@ -776,6 +776,9 @@
   "recentWorkspacesRemove": "Remove from recent",
   "recentWorkspacesClear": "Clear History",
   "recentWorkspacesMissing": "Workspace folder no longer exists",
+  "openRecentFiles": "Open Recent File",
+  "recentFilesEmpty": "No Recent Files",
+  "recentFileMissing": "File no longer exists",
   "recentWorkspacesCount": "{count, plural, one {# workspace} other {# workspaces}}",
   "@recentWorkspacesCount": {
     "placeholders": {

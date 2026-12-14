@@ -4544,6 +4544,36 @@ func (msgs Messages) RecentWorkspacesMissing() string {
 	return Catalog.Format(msgs.locale, "recentWorkspacesMissing", nil)
 }
 
+// OpenRecentFiles says "Open Recent File"
+// in the language the app shows.
+func OpenRecentFiles() string { return In(i18n.Locale()).OpenRecentFiles() }
+
+// OpenRecentFiles says "Open Recent File"
+// in the language of msgs.
+func (msgs Messages) OpenRecentFiles() string {
+	return Catalog.Format(msgs.locale, "openRecentFiles", nil)
+}
+
+// RecentFilesEmpty says "No Recent Files"
+// in the language the app shows.
+func RecentFilesEmpty() string { return In(i18n.Locale()).RecentFilesEmpty() }
+
+// RecentFilesEmpty says "No Recent Files"
+// in the language of msgs.
+func (msgs Messages) RecentFilesEmpty() string {
+	return Catalog.Format(msgs.locale, "recentFilesEmpty", nil)
+}
+
+// RecentFileMissing says "File no longer exists"
+// in the language the app shows.
+func RecentFileMissing() string { return In(i18n.Locale()).RecentFileMissing() }
+
+// RecentFileMissing says "File no longer exists"
+// in the language of msgs.
+func (msgs Messages) RecentFileMissing() string {
+	return Catalog.Format(msgs.locale, "recentFileMissing", nil)
+}
+
 // RecentWorkspacesCount says "{count, plural, one {# workspace} other {# workspaces}}"
 // in the language the app shows.
 func RecentWorkspacesCount(count int) string { return In(i18n.Locale()).RecentWorkspacesCount(count) }

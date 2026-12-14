@@ -180,3 +180,49 @@ func TestSamePathCaseSensitivity(t *testing.T) {
 		}
 	}
 }
+
+func TestFilesStoreLimitAndRemoveWithin(t *testing.T) {
+	dir := t.TempDir()
+	s, err := LoadFiles(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 1; i <= MaxFiles+10; i++ {
+		p := filepath.Join(dir, fmt.Sprintf("file-%02d.txt", i))
+		if err := s.Touch(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if s.Count() != MaxFiles {
+		t.Fatalf("files count = %d, want %d", s.Count(), MaxFiles)
+	}
+	reloaded, err := LoadFiles(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(reloaded.Paths(), s.Paths()) {
+		t.Fatalf("reloaded files mismatch: got %d entries", reloaded.Count())
+	}
+
+	// RemoveWithin removes both exact file and files under a deleted folder.
+	sub := filepath.Join(dir, "folder")
+	f1 := filepath.Join(sub, "a.txt")
+	f2 := filepath.Join(sub, "nested", "b.txt")
+	keep := filepath.Join(dir, "keep.txt")
+	for _, p := range []string{keep, f1, f2} {
+		if err := s.Touch(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.RemoveWithin(sub); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range s.Paths() {
+		if p == f1 || p == f2 {
+			t.Fatalf("RemoveWithin left %q behind", p)
+		}
+	}
+	if s.Paths()[0] != keep {
+		t.Fatalf("top entry = %q, want %q", s.Paths()[0], keep)
+	}
+}

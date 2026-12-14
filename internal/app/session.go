@@ -240,6 +240,19 @@ func (a *App) restoreSession(st session.State) {
 	if tab := a.pane(a.activePane).activeTab(); tab != nil {
 		a.revealPane, a.revealDoc = a.activePane, tab.doc.ID
 	}
+	// Seed recent-files.json once when upgrading from an older version that
+	// had a session but no recent-files store yet.
+	if a.ensureRecentFiles().Count() == 0 {
+		docs := a.openDocuments()
+		for i := len(docs) - 1; i >= 0; i-- {
+			if docs[i].Path != "" {
+				a.recordRecentFile(docs[i].Path)
+			}
+		}
+		if tab := a.activeTab(); tab != nil && tab.doc.Path != "" {
+			a.recordRecentFile(tab.doc.Path)
+		}
+	}
 	if missing > 0 {
 		a.SetToast(locales.MissingFiles(missing))
 	}

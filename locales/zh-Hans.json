@@ -545,6 +545,9 @@
   "recentWorkspacesRemove": "从列表中移除",
   "recentWorkspacesClear": "清空历史",
   "recentWorkspacesMissing": "工作区不存在或已被移动",
+  "openRecentFiles": "打开最近文件",
+  "recentFilesEmpty": "暂无最近打开的文件",
+  "recentFileMissing": "文件不存在或已被移动",
   "recentWorkspacesCount": "{count} 个工作区",
   "@recentWorkspacesCount": {
     "placeholders": {
